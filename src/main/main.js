@@ -150,6 +150,7 @@ function publicConfig(playback) {
     toggleShortcut: registeredShortcut,
     shortcutUnavailable: Boolean(config.toggleShortcut && !registeredShortcut),
     snapEdges: config.snapEdges,
+    liquidGlass: config.liquidGlass === true,
     position: config.position,
     demoMode: config.demoMode,
     windowsMedia: config.windowsMedia,
@@ -206,7 +207,7 @@ function validateConfigUpdate(nextConfig) {
   }
 
   const allowedKeys = new Set([
-    "toggleShortcut", "snapEdges",
+    "toggleShortcut", "snapEdges", "liquidGlass",
     "spotifyClientId",
     "demoMode",
     "windowsMedia",
@@ -222,6 +223,10 @@ function validateConfigUpdate(nextConfig) {
   if (Object.hasOwn(nextConfig, "snapEdges")) {
     if (typeof nextConfig.snapEdges !== "boolean") throw new TypeError("Invalid snapping preference");
     update.snapEdges = nextConfig.snapEdges;
+  }
+  if (Object.hasOwn(nextConfig, "liquidGlass")) {
+    if (typeof nextConfig.liquidGlass !== "boolean") throw new TypeError("Invalid glass theme preference");
+    update.liquidGlass = nextConfig.liquidGlass;
   }
   if (Object.hasOwn(nextConfig, "toggleShortcut")) {
     if (!shortcuts.includes(nextConfig.toggleShortcut)) throw new TypeError("Unsupported shortcut");

@@ -18,6 +18,7 @@ This is an open-source Electron app inspired by the macOS LyricsNotch concept an
 - Both views stop at the usable screen edge while you drag, even with snapping turned off. Move the pointer onto another monitor to carry the whole island across.
 - Tray menu, single-instance protection, and optional launch at login
 - Adjustable lyric timing offset and island opacity
+- Optional Liquid glass appearance in the source build: double-click to expand, open Settings, check **Liquid glass**, and click **Save**. It adds a translucent tint and highlighted edges without capturing your screen. Uncheck it to return to the original theme.
 - Windows portable and installer builds
 
 **New in beta.4:** the Windows downloads now include momentum dragging, throw-to-dock with a white landing glow, and fallback cover art, on Electron 45.5.0.

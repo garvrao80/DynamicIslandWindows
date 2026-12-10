@@ -14,6 +14,7 @@ const defaultConfig = {
   position: "top-center",
   toggleShortcut: "",
   snapEdges: false,
+  liquidGlass: false,
   monitorPositions: {},
   lastDisplayId: null,
   windowPosition: null,

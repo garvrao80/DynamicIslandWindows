@@ -30,6 +30,7 @@ const songTiming = document.getElementById("songTiming");
 const timingButtons = settings.querySelectorAll("[data-timing]");
 const shortcut = document.getElementById("shortcut");
 const snapEdges = document.getElementById("snapEdges");
+const liquidGlassInput = document.getElementById("liquidGlass");
 const importLrc = document.getElementById("importLrc");
 const removeLrc = document.getElementById("removeLrc");
 const settingsMessage = document.getElementById("settingsMessage");
@@ -405,6 +406,12 @@ function render(state) {
     snapEdges.checked = snapping;
     snapEdges.dataset.saved = String(snapping);
   }
+  const liquidGlass = state.config?.liquidGlass === true;
+  if (liquidGlassInput.dataset.saved !== String(liquidGlass)) {
+    liquidGlassInput.checked = liquidGlass;
+    liquidGlassInput.dataset.saved = String(liquidGlass);
+  }
+  island.classList.toggle("liquid-glass", liquidGlass);
   const title = playback.track || "Lyrics Island";
   const artist = playback.artist || "Windows floating lyrics";
 
@@ -598,6 +605,7 @@ settings.addEventListener("submit", async (event) => {
   try { await window.lyricsIsland.saveConfig({
     toggleShortcut: shortcut.value,
     snapEdges: snapEdges.checked,
+    liquidGlass: liquidGlassInput.checked,
     ...(playbackSource.value === "web" ? { spotifyClientId: clientId.value.trim() } : {}),
     demoMode: playbackSource.value === "demo",
     windowsMedia: playbackSource.value === "windows",

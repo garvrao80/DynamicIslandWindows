@@ -34,8 +34,10 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     await until('currentState?.playback?.uri === "A"');
     await until('art.style.backgroundImage.includes("data:image/") && expandedArt.style.backgroundImage === art.style.backgroundImage');
     await js('setExpanded(true)'); await wait(400);
-    await js('settingsToggle.click(); shortcut.value="Ctrl+Alt+L"; snapEdges.checked=true; settings.requestSubmit()');
-    await until('currentState.config.snapEdges && currentState.config.toggleShortcut === "Ctrl+Alt+L"');
+    assert.equal(await js('island.classList.contains("liquid-glass")'), false, "original theme is the default");
+    await js('settingsToggle.click(); shortcut.value="Ctrl+Alt+L"; snapEdges.checked=true; liquidGlassInput.checked=true; settings.requestSubmit()');
+    await until('currentState.config.snapEdges && currentState.config.toggleShortcut === "Ctrl+Alt+L" && island.classList.contains("liquid-glass")');
+    assert.equal(JSON.parse(fs.readFileSync(path.join(profile, "config.json"), "utf8")).liquidGlass, true);
     const customSize = await js('window.lyricsIsland.resizeExpanded({width: 563, height: 269})');
     const bounds = win.getBounds();
     callback(); assert.equal(win.isVisible(),false);
@@ -328,6 +330,8 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
       await checkDock({width:308,height:63},smallViewport,sx,sy,true);
     win.setBounds({width:308,height:63,x:cx,y:cy}); nativeMove(); win.emit("moved");
     await until('!island.classList.contains("shaped") && getComputedStyle(island).clipPath==="none"');
+    await js('window.lyricsIsland.saveConfig({liquidGlass:false})');
+    await until('!island.classList.contains("liquid-glass") && !liquidGlassInput.checked');
     console.log("PASS: compact/expanded drag at all 4 edges and corners; shortcut, snap, local lyrics, seek, scrolling and fallback");
     app.quit();
   } catch (error) {console.error(error); app.exit(1);}
