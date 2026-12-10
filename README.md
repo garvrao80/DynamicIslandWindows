@@ -4,7 +4,7 @@ Lyrics Island is a lightweight, floating music controller for Windows. It puts t
 
 This is an open-source Electron app inspired by the macOS LyricsNotch concept and rebuilt with Windows-friendly primitives.
 
-**Windows beta — contributors welcome.** [Download v0.1.1-beta.4](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.4) · [Contribute](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Report a bug](https://github.com/garvrao80/DynamicIslandWindows/issues/new/choose)
+**Windows beta — contributors welcome.** [Download v0.1.1-beta.5](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.5) · [Contribute](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Report a bug](https://github.com/garvrao80/DynamicIslandWindows/issues/new/choose)
 
 ## Features
 
@@ -18,10 +18,10 @@ This is an open-source Electron app inspired by the macOS LyricsNotch concept an
 - Both views stop at the usable screen edge while you drag, even with snapping turned off. Move the pointer onto another monitor to carry the whole island across.
 - Tray menu, single-instance protection, and optional launch at login
 - Adjustable lyric timing offset and island opacity
-- Optional Liquid glass appearance in the source build: double-click to expand, open Settings, check **Liquid glass**, and click **Save**. It adds a translucent tint and highlighted edges without capturing your screen. Uncheck it to return to the original theme.
+- Optional Liquid Glass theme for both views, with a translucent tint and brighter edges. The original theme is still the default.
 - Windows portable and installer builds
 
-**New in beta.4:** the Windows downloads now include momentum dragging, throw-to-dock with a white landing glow, and fallback cover art, on Electron 45.5.0.
+**New in beta.5:** to try Liquid Glass, double-click the pill to expand it, then open **Settings → Liquid glass → Save**. Uncheck it and save to switch back. This is a visual theme; it doesn’t capture or refract your desktop.
 
 **Other highlights:**
 
@@ -44,8 +44,8 @@ On Windows 10 (1809+) or Windows 11, start Spotify desktop and play a track on t
 
 ### Download a Windows build
 
-1. Open the [beta release](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.4).
-2. Download **LyricsIsland-Setup-0.1.1-beta.4-x64.exe** to install, or **LyricsIsland-Portable-0.1.1-beta.4-x64.exe** to run without installation. Neither needs Node.js or a terminal.
+1. Open the [beta release](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.5).
+2. Download **LyricsIsland-Setup-0.1.1-beta.5-x64.exe** to install, or **LyricsIsland-Portable-0.1.1-beta.5-x64.exe** to run without installation. Neither needs Node.js or a terminal.
 3. Quit any older Lyrics Island instance from its tray menu, then launch the downloaded app. The installer creates Windows shortcuts.
 4. Play a song in the Spotify desktop app. Double-click the pill to browse lyrics. If upgrading from the previous beta, choose **Settings → Spotify on this PC → Save** to use local playback.
 

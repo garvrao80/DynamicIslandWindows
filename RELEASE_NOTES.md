@@ -1,15 +1,20 @@
-# Lyrics Island v0.1.1-beta.4
+# Lyrics Island v0.1.1-beta.5 — Liquid Glass
 
-Play a song in Spotify desktop on this PC and the island picks it up through Windows media sessions. Fresh installations use this source automatically. After upgrading, select **Settings → Spotify on this PC → Save** to switch an existing profile. For playback on another device, choose **Spotify Web API** to see the Client ID and connection controls.
+Liquid Glass is an optional theme for the compact pill and expanded lyrics view. It adds brighter edges, a translucent tint, and glass-style controls without capturing the desktop. The original look stays the default.
 
-## What's new
+## Try Liquid Glass
 
-- Flick the compact or expanded island to let it glide. With Snap to edges enabled, throw toward a screen edge or corner to dock with a brief white glow. Slow drags still allow precise placement; reduced motion disables the animation.
-- When Spotify's local session omits artwork, the island can match the track in Apple's iTunes catalog. No Spotify token is sent.
-- Updated to Electron 45.5.0 and refreshed the Windows packaging dependencies. No Node.js installation is required to use either download.
+1. Double-click the pill to expand it.
+2. Open **Settings**, check **Liquid glass**, and click **Save**.
+3. To return to the original look, uncheck the same setting and save.
+
+This release also updates the Windows packaging dependencies.
 
 ## Windows downloads
 
-Choose the **Setup** executable for an installation with shortcuts or the **Portable** executable to run directly. Quit the previous version from the tray before launching the update.
+- **Setup:** `LyricsIsland-Setup-0.1.1-beta.5-x64.exe` installs the app and adds shortcuts.
+- **Portable:** `LyricsIsland-Portable-0.1.1-beta.5-x64.exe` runs without installation.
 
-Both downloads are unsigned Windows x64 builds. Local playback requires Windows 10 version 1809 or later or Windows 11. Artwork, timing and transport controls depend on the Spotify desktop session. Synced lyrics depend on LRCLIB coverage.
+Quit the previous version from the tray before launching the update. Neither download needs Node.js or a terminal. Start a track in Spotify desktop on the same PC; local playback doesn't require a Spotify developer account.
+
+Both downloads are unsigned Windows x64 builds, so Windows may show a SmartScreen warning. Local playback requires Windows 10 version 1809 or later or Windows 11. Synced lyrics depend on LRCLIB coverage.
