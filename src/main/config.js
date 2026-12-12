@@ -15,6 +15,7 @@ const defaultConfig = {
   toggleShortcut: "",
   snapEdges: false,
   liquidGlass: false,
+  compactDisplay: "adaptive",
   monitorPositions: {},
   lastDisplayId: null,
   windowPosition: null,

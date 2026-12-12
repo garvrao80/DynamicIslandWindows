@@ -35,7 +35,7 @@ const importLrc = document.getElementById("importLrc");
 const removeLrc = document.getElementById("removeLrc");
 const settingsMessage = document.getElementById("settingsMessage");
 
-let expanded = false;
+const compactDisplay = document.getElementById("compactDisplay");
 let currentState = null;
 let requestedArtwork;
 let artworkVersion = 0;
@@ -50,7 +50,7 @@ window.lyricsIsland.onDocked(({ horizontal, vertical }) => {
     duration: 900, easing: "ease-out"
   });
 });
-let transitionVersion = 0;
+const views = createIslandViews(island, compact, reducedMotion, window.lyricsIsland);
 let lastLyricsKey = "";
 let playbackSampledAt = 0;
 let resizeSession = null;
@@ -95,6 +95,7 @@ async function updateArtwork(url) {
   const version = ++artworkVersion;
   art.style.backgroundImage = expandedArt.style.backgroundImage = "";
   island.style.setProperty("--artwork-url", "none");
+  glassLens.setCover(null);
   if (!url) return;
   const image = new Image();
   image.src = url;
@@ -107,6 +108,7 @@ async function updateArtwork(url) {
   const cover = `url("${url}")`;
   art.style.backgroundImage = expandedArt.style.backgroundImage = cover;
   island.style.setProperty("--artwork-url", cover);
+  glassLens.setCover(image);
   fadeIn(art);
   fadeIn(expandedArt);
 }
@@ -376,6 +378,30 @@ function renderLyrics(state, snap = false) {
   positionLyrics();
 }
 
+function renderSettings(state) {
+  // Playback updates must not overwrite edits still being made in the sheet.
+  const config = state.config || {};
+  function sync(field, value) {
+    if (field.dataset.saved === String(value)) return;
+    field.dataset.saved = String(value);
+    if (field.type === "checkbox") field.checked = Boolean(value);
+    else field.value = String(value);
+    if (field === playbackSource) updateWebFields();
+  }
+  sync(shortcut, config.toggleShortcut || "");
+  sync(snapEdges, Boolean(config.snapEdges));
+  sync(liquidGlassInput, config.liquidGlass === true);
+  sync(compactDisplay, config.compactDisplay || "adaptive");
+  views.configure(config.compactDisplay || "adaptive");
+  sync(clientId, config.spotifyClientId || "");
+  sync(playbackSource, config.demoMode ? "demo" : config.windowsMedia ? "windows" : "web");
+  sync(startAtLogin, Boolean(config.startAtLogin));
+  sync(offset, config.lyricOffsetMs || 0);
+  sync(opacityInput, config.opacity ?? 100);
+  glassLens.enable(config.liquidGlass === true);
+  applyOpacity(Number(opacityInput.value));
+}
+
 function render(state) {
   const previous = currentState?.playback;
   const elapsed = previous?.isPlaying ? Date.now() - playbackSampledAt : 0;
@@ -397,21 +423,7 @@ function render(state) {
   for (const button of timingButtons) button.disabled = !playback.uri || !state.lyrics?.synced?.length;
   importLrc.disabled = !playback.uri || state.config?.demoMode;
   removeLrc.hidden = state.lyrics?.source !== "Local LRC";
-  const binding = state.config?.toggleShortcut || "";
-  if (shortcut.dataset.saved !== binding) {
-    shortcut.value = shortcut.dataset.saved = binding;
-  }
-  const snapping = Boolean(state.config?.snapEdges);
-  if (snapEdges.dataset.saved !== String(snapping)) {
-    snapEdges.checked = snapping;
-    snapEdges.dataset.saved = String(snapping);
-  }
-  const liquidGlass = state.config?.liquidGlass === true;
-  if (liquidGlassInput.dataset.saved !== String(liquidGlass)) {
-    liquidGlassInput.checked = liquidGlass;
-    liquidGlassInput.dataset.saved = String(liquidGlass);
-  }
-  island.classList.toggle("liquid-glass", liquidGlass);
+  renderSettings(state);
   const title = playback.track || "Lyrics Island";
   const artist = playback.artist || "Windows floating lyrics";
 
@@ -429,47 +441,16 @@ function render(state) {
 
   void updateArtwork(playback.artworkUrl);
 
-  if (document.activeElement !== clientId) clientId.value = state.config?.spotifyClientId || "";
-  const source = state.config?.demoMode ? "demo" : state.config?.windowsMedia ? "windows" : "web";
-  if (playbackSource.dataset.saved !== source) {
-    playbackSource.value = source;
-    playbackSource.dataset.saved = source;
-    updateWebFields();
-  }
-  if (document.activeElement !== startAtLogin) startAtLogin.checked = Boolean(state.config?.startAtLogin);
-  if (document.activeElement !== offset) offset.value = String(state.config?.lyricOffsetMs || 0);
-  if (document.activeElement !== opacityInput) {
-    const opacityVal = state.config?.opacity !== undefined ? state.config.opacity : 100;
-    opacityInput.value = String(opacityVal);
-    island.style.opacity = opacityVal / 100;
-  }
   renderProgress(playback);
   renderLyrics(state, jumped);
 }
 
-const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
-
-async function setExpanded(nextExpanded) {
-  if (expanded === nextExpanded) return;
-  expanded = nextExpanded;
-  const version = ++transitionVersion;
-
-  if (expanded) {
-    await window.lyricsIsland.setExpanded(true);
-    // Give Chromium a paint in the larger transparent window with the pill still compact.
-    await nextFrame();
-    await nextFrame();
-    if (version === transitionVersion) island.classList.add("expanded-mode");
-  } else {
+function setExpanded(value) {
+  if (!value) {
+    if (island.classList.contains("settings-open")) dismissSettings();
     leaveManualScroll();
-    island.classList.remove("expanded-mode", "settings-open");
-    // Collect only the shell and view transitions, not playback or lyric animations.
-    const views = [island, compact, island.querySelector(".expanded")];
-    const transitions = views.flatMap(view => view.getAnimations());
-    await Promise.allSettled(transitions.map(animation => animation.finished));
-    await nextFrame();
-    if (version === transitionVersion) await window.lyricsIsland.setExpanded(false);
   }
+  return views.expand(value);
 }
 
 let dragPointer = null;
@@ -490,6 +471,7 @@ island.addEventListener("pointerdown", event => {
   // Only controls that own a press-and-drag gesture need exclusive space.
   if (event.target.closest("form, .progress-track, #resizeHandle")) return;
   dragPointer = event.pointerId;
+  views.hold(true);
   dragOrigin = {x:event.clientX, y:event.clientY};
   dragging = false;
   (event.target.closest("button, .lyric-line") || event.target).setPointerCapture(event.pointerId);
@@ -511,6 +493,7 @@ function finishDrag(event) {
   cancelAnimationFrame(dragFrame);
   dragFrame = 0;
   void window.lyricsIsland.drag(dragging && event.type === "pointerup" ? "end" : "cancel");
+  views.hold(false);
 }
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) document.addEventListener(type, finishDrag);
 for (const type of ["click", "dblclick"]) island.addEventListener(type, event => {
@@ -578,11 +561,27 @@ function updateWebFields() {
 }
 playbackSource.addEventListener("change", updateWebFields);
 settingsToggle.addEventListener("click", () => {
-  island.classList.toggle("settings-open");
+  if (island.classList.contains("settings-open")) return dismissSettings();
+  island.classList.add("settings-open");
+  settings.scrollTop = 0;
   settingsMessage.textContent = currentState?.config?.shortcutUnavailable ? "Saved shortcut is in use. Choose another." : "";
 });
+function dismissSettings() {
+  island.classList.remove("settings-open");
+  settingsToggle.focus();
+  for (const field of settings.querySelectorAll("[data-saved]")) delete field.dataset.saved;
+  renderSettings(currentState);
+}
+document.getElementById("dismissSettings").addEventListener("click", dismissSettings);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && island.classList.contains("settings-open")) dismissSettings();
+});
+function showSettingsMessage(message) {
+  settingsMessage.textContent = message;
+  if (island.classList.contains("settings-open")) settingsMessage.scrollIntoView({block:"nearest"});
+}
 function settingsError(error) {
-  settingsMessage.textContent = String(error.message || error).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, "");
+  showSettingsMessage(String(error.message || error).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, ""));
 }
 for (const [button, action] of [[importLrc, "import"], [removeLrc, "remove"]]) {
   button.addEventListener("click", async () => {
@@ -596,9 +595,14 @@ for (const button of timingButtons) {
 }
 dashboard.addEventListener("click", () => window.lyricsIsland.openSpotifyDashboard());
 
-opacityInput.addEventListener("input", (event) => {
-  island.style.opacity = Number(event.target.value) / 100;
-});
+function applyOpacity(value) {
+  // Keep type and controls legible as the glass gets clearer.
+  const glass = island.classList.contains("liquid-glass");
+  island.style.opacity = glass ? 1 : value / 100;
+  opacityInput.style.setProperty("--amount", ((value - 10) / 90 * 100) + "%");
+  island.style.setProperty("--glass-density", value / 100);
+}
+opacityInput.addEventListener("input", () => applyOpacity(Number(opacityInput.value)));
 
 settings.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -606,6 +610,7 @@ settings.addEventListener("submit", async (event) => {
     toggleShortcut: shortcut.value,
     snapEdges: snapEdges.checked,
     liquidGlass: liquidGlassInput.checked,
+    compactDisplay: compactDisplay.value,
     ...(playbackSource.value === "web" ? { spotifyClientId: clientId.value.trim() } : {}),
     demoMode: playbackSource.value === "demo",
     windowsMedia: playbackSource.value === "windows",
@@ -617,26 +622,27 @@ settings.addEventListener("submit", async (event) => {
 });
 
 connect.addEventListener("click", async () => {
-  statusNode.textContent = "Opening Spotify sign in...";
-
   if (!clientId.value.trim()) {
-    statusNode.textContent = "Paste your Spotify Client ID first.";
+    showSettingsMessage("Paste your Spotify Client ID first.");
     return;
   }
-
-  await window.lyricsIsland.saveConfig({
-    spotifyClientId: clientId.value.trim(),
-    demoMode: false,
-    windowsMedia: false,
-    startAtLogin: startAtLogin.checked,
-    lyricOffsetMs: Number(offset.value || 0),
-    opacity: Number(opacityInput.value || 100)
-  });
-
+  connect.disabled = true;
+  showSettingsMessage("Opening Spotify sign-in…");
   try {
+    await window.lyricsIsland.saveConfig({
+      spotifyClientId: clientId.value.trim(),
+      demoMode: false,
+      windowsMedia: false,
+      startAtLogin: startAtLogin.checked,
+      lyricOffsetMs: Number(offset.value || 0),
+      opacity: Number(opacityInput.value || 100)
+    });
     await window.lyricsIsland.connectSpotify();
+    showSettingsMessage("Spotify connected.");
   } catch (error) {
-    statusNode.textContent = error.message || "Spotify connection failed.";
+    settingsError(error);
+  } finally {
+    connect.disabled = false;
   }
 });
 

@@ -4,7 +4,11 @@ Lyrics Island is a lightweight, floating music controller for Windows. It puts t
 
 This is an open-source Electron app inspired by the macOS LyricsNotch concept and rebuilt with Windows-friendly primitives.
 
-**Windows beta — contributors welcome.** [Download v0.1.1-beta.5](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.5) · [Contribute](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Report a bug](https://github.com/garvrao80/DynamicIslandWindows/issues/new/choose)
+**Windows x64 · [v0.1.1-beta.6](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.6)** — [Download installer](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.6/LyricsIsland-Setup-0.1.1-beta.6-x64.exe) · [Download portable](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.6/LyricsIsland-Portable-0.1.1-beta.6-x64.exe)
+
+Quit any older copy from the tray, open the download, then play a song in Spotify on this PC. Neither build needs Node.js, a terminal, or a Spotify developer account for local playback. These beta builds are unsigned.
+
+[Contribute](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Report a bug](https://github.com/garvrao80/DynamicIslandWindows/issues/new/choose)
 
 ## Features
 
@@ -21,7 +25,11 @@ This is an open-source Electron app inspired by the macOS LyricsNotch concept an
 - Optional Liquid Glass theme for both views, with a translucent tint and brighter edges. The original theme is still the default.
 - Windows portable and installer builds
 
-**New in beta.5:** to try Liquid Glass, double-click the pill to expand it, then open **Settings → Liquid glass → Save**. Uncheck it and save to switch back. This is a visual theme; it doesn’t capture or refract your desktop.
+### New in beta.6
+
+- **Mini** shows the cover and playback buttons. Hover briefly for **Glance**, which adds the title and current lyric. Move away to shrink the pill again.
+- Double-click the cover or text to open the **full player** at your saved size. Use **Settings → Compact display** to choose **Adaptive** (default), **Always show lyrics** (the previous layout), or **Controls only**.
+- Turn on **Settings → Liquid glass → Save** for album colors, a subtle pointer highlight, and a single glass playback bar. Opacity changes the glass without fading the lyrics. This theme respects Windows reduced motion and falls back to a translucent background without WebGL. It never captures your desktop.
 
 **Other highlights:**
 
@@ -44,8 +52,8 @@ On Windows 10 (1809+) or Windows 11, start Spotify desktop and play a track on t
 
 ### Download a Windows build
 
-1. Open the [beta release](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.5).
-2. Download **LyricsIsland-Setup-0.1.1-beta.5-x64.exe** to install, or **LyricsIsland-Portable-0.1.1-beta.5-x64.exe** to run without installation. Neither needs Node.js or a terminal.
+1. Open the [beta release](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.6).
+2. Download **LyricsIsland-Setup-0.1.1-beta.6-x64.exe** to install, or **LyricsIsland-Portable-0.1.1-beta.6-x64.exe** to run without installation. Neither needs Node.js or a terminal.
 3. Quit any older Lyrics Island instance from its tray menu, then launch the downloaded app. The installer creates Windows shortcuts.
 4. Play a song in the Spotify desktop app. Double-click the pill to browse lyrics. If upgrading from the previous beta, choose **Settings → Spotify on this PC → Save** to use local playback.
 
@@ -127,7 +135,7 @@ Spotify Web API playback control requires an active Spotify Premium account. If 
 
 A fresh local profile prompts you to play a song in Spotify. Select **Spotify Web API** in Settings to reveal its Client ID and connection controls. On track changes, the island shows the confirmed title immediately, loads its cover, and displays **Finding lyrics…** until the lookup finishes.
 
-- Double-click the compact pill to expand it.
+- Hover to see the song and current line. Double-click the cover or text to expand the player.
 - Drag either view from the artwork, title, lyrics, or playback buttons. A click still activates a button or seeks to a timed lyric; dragging it moves the island instead. The progress bar, resize handle, and settings form keep their own gestures.
 - Releasing a fast drag gives either view a short glide. Drag slowly or pause before releasing for precise placement. Grab again to interrupt; Windows reduced motion disables the glide.
 - Enable **Snap to edges** and flick toward an edge to dock from up to 420 Windows display units away. Aim diagonally to attach to a corner. A white glow marks the landing. Ordinary drags keep their 36-unit snap distance.

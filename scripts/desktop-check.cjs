@@ -23,7 +23,7 @@ globalShortcut.register = (key, fn) => {
 };
 globalShortcut.unregister = () => {};
 const wait = ms => new Promise(r => setTimeout(r, ms));
-setTimeout(() => { console.error("Timed out"); app.exit(2); }, 40000);
+setTimeout(() => { console.error("Timed out"); app.exit(2); }, 65000);
 app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-load", async () => {
   const js = code => win.webContents.executeJavaScript(code).catch(e => {throw new Error(code + ": " + e.message);});
   const until = async code => {
@@ -33,11 +33,44 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
   try {
     await until('currentState?.playback?.uri === "A"');
     await until('art.style.backgroundImage.includes("data:image/") && expandedArt.style.backgroundImage === art.style.backgroundImage');
-    await js('setExpanded(true)'); await wait(400);
+    const pointer = type => js('island.dispatchEvent(new PointerEvent("pointer'+type+'",{pointerType:"mouse"}))');
+    const playX = async () => win.getBounds().x + await js('play.getBoundingClientRect().x');
+    const mini = win.getBounds();
+    assert.ok(Math.abs(mini.width-196)<=1);
+    const buttonX = await playX();
+    await pointer("enter");
+    await wait(60);
+    assert.equal(win.getBounds().width,mini.width);
+    await until('island.offsetWidth===308 && getComputedStyle(track.parentElement).opacity==="1"');
+    assert.ok(Math.abs(await playX()-buttonX)<=1,"hover keeps play under cursor");
+    await pointer("leave");
+    await wait(180);
+    assert.equal(await js('island.offsetWidth'),308);
+    await pointer("enter");
+    await wait(300);
+    assert.equal(await js('island.offsetWidth'),308, "re-entering cancels the pending contraction");
+    await pointer("leave");
+    await until('Math.abs(innerWidth-196)<=1 && island.offsetWidth===196');
+    assert.ok(Math.abs(win.getBounds().x-mini.x)<=1,JSON.stringify({mini,after:win.getBounds()}));
+    await pointer("enter");
+    await js('art.dispatchEvent(new MouseEvent("dblclick",{bubbles:true}))');
+    await until('island.classList.contains("expanded-mode") && !island.classList.contains("morphing")');
     assert.equal(await js('island.classList.contains("liquid-glass")'), false, "original theme is the default");
-    await js('settingsToggle.click(); shortcut.value="Ctrl+Alt+L"; snapEdges.checked=true; liquidGlassInput.checked=true; settings.requestSubmit()');
+    await js('settingsToggle.click(); playbackSource.value="web"; updateWebFields(); connect.click()');
+    assert.ok(await js('settingsMessage.textContent.includes("Client ID") && settings.scrollWidth === settings.clientWidth'));
+    await js('document.getElementById("dismissSettings").click()');
+    assert.equal(await js('playbackSource.value'),"windows");
+    await js('settingsToggle.click(); shortcut.value="Ctrl+Alt+L"; snapEdges.checked=true; liquidGlassInput.checked=true; compactDisplay.value="lyrics"; settings.requestSubmit()');
     await until('currentState.config.snapEdges && currentState.config.toggleShortcut === "Ctrl+Alt+L" && island.classList.contains("liquid-glass")');
     assert.equal(JSON.parse(fs.readFileSync(path.join(profile, "config.json"), "utf8")).liquidGlass, true);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(profile, "config.json"), "utf8")).compactDisplay, "lyrics");
+    await until('!island.classList.contains("settings-open")');
+    assert.equal(await js('getComputedStyle(document.getElementById("glassLens")).pointerEvents'), "none");
+    const density = await js('island.style.getPropertyValue("--glass-density")');
+    await js('settingsToggle.click(); opacityInput.value="55"; opacityInput.dispatchEvent(new Event("input"))');
+    assert.deepEqual(await js('[island.style.opacity, island.style.getPropertyValue("--glass-density")]'), ["1","0.55"]);
+    await js('document.getElementById("dismissSettings").click()');
+    assert.equal(await js('island.style.getPropertyValue("--glass-density")'), density);
     const customSize = await js('window.lyricsIsland.resizeExpanded({width: 563, height: 269})');
     const bounds = win.getBounds();
     callback(); assert.equal(win.isVisible(),false);
@@ -45,6 +78,8 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     await js('settingsToggle.click(); shortcut.value="Alt+Shift+I"; settings.requestSubmit()');
     await until('settingsMessage.textContent.includes("in use")');
     assert.equal(await js('currentState.config.toggleShortcut'),"Ctrl+Alt+L");
+    await js('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))');
+    assert.ok(await js('!island.classList.contains("settings-open") && shortcut.value==="Ctrl+Alt+L"'));
     const area = screen.getDisplayMatching(bounds).workArea;
     const nativeMove = () => win.emit("will-move", {preventDefault() {}}, win.getBounds());
     let reduced = false;
@@ -242,9 +277,14 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
       if (expanded) {
         reduced = false;
         await js('window.lastDock=null;window.lyricsIsland.saveConfig({snapEdges:true})');
+        // Keep injected mouse capture local; the long-distance drag cases
+        // above already exercise the entire monitor through the same IPC.
+        win.setBounds({...customSize,x:midX-grip.x,y:area.y+65});
+        cursor={x:midX,y:area.y+65+grip.y};
+        await wait(150);
         win.webContents.sendInputEvent({type:"mouseDown",button:"left",clickCount:1,...grip}); await wait(40);
         cursor = {x:midX, y:area.y+grip.y+25};
-        win.webContents.sendInputEvent({type:"mouseMove",modifiers:["leftButtonDown"],x:grip.x+8,y:grip.y});
+        win.webContents.sendInputEvent({type:"mouseMove",modifiers:["leftButtonDown"],x:grip.x,y:grip.y-40});
         await wait(90);
         assert.ok(Math.abs(win.getBounds().y-area.y-25)<=1);
         win.webContents.sendInputEvent({type:"mouseUp",button:"left",clickCount:1,...grip});
@@ -293,7 +333,8 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
           }
           return "";
         };
-        for(const id of compact?["art","track","lyric"]:["expandedArt","expandedTrack","expandedArtist","progressElapsed","progressDuration","status"]){
+        const compactItems=island.classList.contains("mini")?["art"]:["art","track","lyric"];
+        for(const id of compact?compactItems:["expandedArt","expandedTrack","expandedArtist","progressElapsed","progressDuration","status"]){
           const node=document.getElementById(id), problem=checkNode(node,["art","expandedArt"].includes(id));
           if(problem)return problem;
         }
@@ -328,11 +369,35 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     const smallViewport=await js('[innerWidth,innerHeight]');
     for (const [sx,sy] of [[0,-1],[1,0],[0,1],[-1,0],[-1,-1],[1,-1],[1,1],[-1,1]])
       await checkDock({width:308,height:63},smallViewport,sx,sy,true);
+    await js('window.lyricsIsland.saveConfig({compactDisplay:"controls"})');
+    await until('Math.abs(innerWidth-196)<=1 && island.classList.contains("mini")');
+    const miniViewport = await js('[innerWidth,innerHeight]');
+    await pointer("enter"); await wait(280);
+    assert.equal(await js('island.offsetWidth'),196,"controls only ignores hover");
+    await pointer("leave");
+    for (const [sx,sy] of [[0,-1],[1,0],[0,1],[-1,0],[-1,-1],[1,-1],[1,1],[-1,1]])
+      await checkDock({width:196,height:63},miniViewport,sx,sy,true);
+    await js('window.lyricsIsland.saveConfig({compactDisplay:"adaptive"})');
+    const leftX = await playX();
+    await pointer("enter");
+    await until('island.classList.contains("trailing") && island.offsetWidth===308');
+    assert.ok(Math.abs(await playX()-leftX)<=1, "left docking keeps controls fixed");
+    await js('compact.dispatchEvent(new MouseEvent("dblclick",{bubbles:true}))');
+    await until('island.classList.contains("expanded-mode") && island.offsetHeight>=245');
+    await wait(600);
+    const saved = JSON.parse(fs.readFileSync(path.join(profile,"config.json"), "utf8"));
+    const position = saved.monitorPositions[saved.lastDisplayId];
+    assert.ok(Math.abs(position.center - 98) <= 1 && Math.abs(position.top - (area.height - 63)) <= 1,
+      "saving while expanded retains the docked mini position: " + JSON.stringify(position));
+    await js('setExpanded(false)');
+    assert.ok(Math.abs(win.getBounds().x-area.x)<=1 && Math.abs(win.getBounds().width-196)<=1);
+    await js('window.lyricsIsland.saveConfig({compactDisplay:"lyrics"})');
+    await until('island.offsetWidth===308');
     win.setBounds({width:308,height:63,x:cx,y:cy}); nativeMove(); win.emit("moved");
     await until('!island.classList.contains("shaped") && getComputedStyle(island).clipPath==="none"');
     await js('window.lyricsIsland.saveConfig({liquidGlass:false})');
     await until('!island.classList.contains("liquid-glass") && !liquidGlassInput.checked');
-    console.log("PASS: compact/expanded drag at all 4 edges and corners; shortcut, snap, local lyrics, seek, scrolling and fallback");
+    console.log("PASS: Mini, Glance, expanded, hover and double-click; all edges and corners; shortcut, drag, snap, local lyrics, seek, scroll and fallback");
     app.quit();
   } catch (error) {console.error(error); app.exit(1);}
 }));

@@ -1,4 +1,5 @@
 const compactSize = { width: 308, height: 63 };
+const miniSize = { width: 196, height: 63 };
 const clamp = (v, max) => Math.max(0, Math.min(v, max));
 
 function contain(bounds, area) {
@@ -34,4 +35,23 @@ function snapProgress(t) {
   return u ** 3 * (4 - 3 * u);
 }
 
-module.exports = { compactSize, contain, remember, restore, snap, snapProgress };
+// Return both the native footprint and the point the CSS morph should hold
+// still. A transient glance grows away from the transport, never under it.
+function planView(from, area, size, pin, preferred) {
+  const right = area.x + area.width;
+  const bottom = area.y + area.height;
+  const atLeft = from.x <= area.x + 1;
+  const atRight = from.x + from.width >= right - 1;
+  const atBottom = from.y + from.height >= bottom - 1;
+  const dx = from.width - size.width, dy = from.height - size.height;
+  const left = pin === "left" || (!pin && atLeft);
+  const x = left ? from.x : pin === "right" || atRight ? from.x + dx : from.x + Math.round(dx/2);
+  const bounds = contain(preferred || { ...size, x, y: from.y + (atBottom ? dy : 0) }, area);
+  return {
+    bounds,
+    anchorX: dx ? clamp((bounds.x - from.x) / dx, 1) : .5,
+    anchorY: dy ? clamp((bounds.y - from.y) / dy, 1) : 0
+  };
+}
+
+module.exports = { compactSize, miniSize, planView, contain, remember, restore, snap, snapProgress };

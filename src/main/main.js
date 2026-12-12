@@ -1,5 +1,5 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, screen, shell, globalShortcut, dialog, systemPreferences } = require("electron");
-const { compactSize, contain, remember, restore, snap, snapProgress } = require("./placement");
+const { compactSize, miniSize, planView, contain, remember, restore, snap, snapProgress } = require("./placement");
 const { prepareLights } = require("./edgeLight");
 const findCover = require("./artwork").createCoverLookup();
 const { sample, releaseGlide, throwTarget } = require("./momentum");
@@ -30,7 +30,14 @@ let mainWindow;
 let tray;
 let config;
 let timer;
-let windowExpanded = false;
+let windowView = "mini";
+let glancePin = null;
+let expandedOrigin = null;
+const compactDisplays = ["adaptive", "lyrics", "controls"];
+const restingView = () => config.compactDisplay === "lyrics" ? "glance" : "mini";
+function viewSize(view = windowView) {
+  return view === "expanded" ? expandedSize : view === "glance" ? compactSize : miniSize;
+}
 let preferenceSaveTimer;
 let snapTimer;
 let dragSession;
@@ -151,6 +158,7 @@ function publicConfig(playback) {
     shortcutUnavailable: Boolean(config.toggleShortcut && !registeredShortcut),
     snapEdges: config.snapEdges,
     liquidGlass: config.liquidGlass === true,
+    compactDisplay: config.compactDisplay,
     position: config.position,
     demoMode: config.demoMode,
     windowsMedia: config.windowsMedia,
@@ -207,7 +215,7 @@ function validateConfigUpdate(nextConfig) {
   }
 
   const allowedKeys = new Set([
-    "toggleShortcut", "snapEdges", "liquidGlass",
+    "toggleShortcut", "snapEdges", "liquidGlass", "compactDisplay",
     "spotifyClientId",
     "demoMode",
     "windowsMedia",
@@ -220,6 +228,10 @@ function validateConfigUpdate(nextConfig) {
   }
 
   const update = {};
+  if (Object.hasOwn(nextConfig, "compactDisplay")) {
+    if (!compactDisplays.includes(nextConfig.compactDisplay)) throw new TypeError("Invalid compact display");
+    update.compactDisplay = nextConfig.compactDisplay;
+  }
   if (Object.hasOwn(nextConfig, "snapEdges")) {
     if (typeof nextConfig.snapEdges !== "boolean") throw new TypeError("Invalid snapping preference");
     update.snapEdges = nextConfig.snapEdges;
@@ -266,19 +278,19 @@ function validateConfigUpdate(nextConfig) {
   return update;
 }
 
-function targetBounds(expanded = false, anchorBounds = null, destination = null) {
+function targetBounds(anchorBounds = null, destination = null) {
   const legacy = config.windowPosition;
   const display = destination || (anchorBounds ? screen.getDisplayMatching(anchorBounds) :
     screen.getAllDisplays().find(d => d.id === config.lastDisplayId) ||
     (config.lastDisplayId == null && Number.isFinite(legacy?.x) && Number.isFinite(legacy?.y)
       ? screen.getDisplayMatching({ ...compactSize, x: legacy.x, y: legacy.y }) : screen.getPrimaryDisplay()));
   const { width, height } = display.workArea;
-  const size = expanded
+  const size = windowView === "expanded"
     ? {
         width: clamp(expandedSize.width, expandedMinSize.width, width),
         height: clamp(expandedSize.height, expandedMinSize.height, height)
       }
-    : compactSize;
+    : viewSize();
   const saved = config.monitorPositions?.[display.id] ??
     (!destination && config.lastDisplayId == null && legacy ? remember({ ...legacy, ...compactSize }, display.workArea) : null);
   return restore(size, display.workArea, anchorBounds ? remember(anchorBounds, display.workArea) : saved);
@@ -341,7 +353,7 @@ function dockAfterDrag(win, throwLanding = null) {
   const area = display.workArea;
   // setPosition round-trips the native width through integer DIPs each frame.
   // At fractional scaling that accumulates. Move a fixed logical rectangle instead.
-  const intended = windowExpanded ? expandedSize : compactSize;
+  const intended = viewSize();
   const from = { ...observed, width: Math.min(intended.width, area.width), height: Math.min(intended.height, area.height) };
   const to = throwLanding || snap(from, area);
   const horizontal = to.x === area.x ? "left" : to.x + to.width === area.x + area.width ? "right" : "";
@@ -380,19 +392,18 @@ function dockAfterDrag(win, throwLanding = null) {
   tick();
 }
 
-function setWindowBounds(expanded = false, preservePosition = true) {
+function setWindowBounds(preservePosition = true) {
   dragSession = null;
   cancelSnap();
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const target = targetBounds(expanded, preservePosition ? mainWindow.getBounds() : null);
+  const target = targetBounds(preservePosition ? mainWindow.getBounds() : null);
   mainWindow.setBounds(target, false);
   syncContact(target);
 }
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 308,
-    height: 63,
+    ...viewSize(),
     frame: false,
     transparent: true,
     backgroundColor: "#00000000",
@@ -441,8 +452,15 @@ function createWindow() {
   });
   mainWindow.webContents.on("will-attach-webview", (event) => event.preventDefault());
   mainWindow.loadFile(rendererPath);
-  setWindowBounds(false, false);
+  setWindowBounds(false);
   mainWindow.webContents.on("did-finish-load", () => {
+    if (windowView !== restingView()) {
+      const actual = mainWindow.getBounds();
+      const rest = restingBounds(actual, screen.getDisplayMatching(actual).workArea);
+      windowView = restingView();
+      glancePin = expandedOrigin = null;
+      mainWindow.setBounds(rest, false);
+    }
     lastContact = "";
     syncContact(mainWindow.getBounds());
   });
@@ -456,8 +474,10 @@ function schedulePreferenceSave() {
 
 function savePlacement() {
   if (!mainWindow || mainWindow.isDestroyed() || !config) return;
-  const bounds = mainWindow.getBounds();
-  const display = screen.getDisplayMatching(bounds);
+  const actual = mainWindow.getBounds();
+  // Reopening after quitting in Glance or Full should match collapsing first.
+  const display = screen.getDisplayMatching(actual);
+  const bounds = restingBounds(actual, display.workArea);
   config = writeConfig({
     ...config,
     lastDisplayId: display.id,
@@ -496,7 +516,7 @@ function updateTray() {
         click: () => {
           cancelSnap();
           savePlacement();
-          const target = targetBounds(windowExpanded, null, display);
+          const target = targetBounds(null, display);
           mainWindow.setBounds(target, false);
           syncContact(target);
           schedulePreferenceSave();
@@ -772,6 +792,8 @@ app.on("second-instance", () => {
 app.whenReady().then(() => {
   if (!hasAppLock) return;
   config = readConfig();
+  if (!compactDisplays.includes(config.compactDisplay)) config.compactDisplay = "adaptive";
+  windowView = restingView();
   lyricsCachePath = path.join(app.getPath("userData"), "lyrics-cache.json");
   lyricsCache = readLyricsCache(lyricsCachePath);
   const savedExpandedSize = config.expandedSize || {};
@@ -790,11 +812,11 @@ app.whenReady().then(() => {
   screen.on("display-added", updateTray);
   screen.on("display-metrics-changed", (_event, display, metrics) => {
     if (!metrics.some(key => ["workArea", "bounds", "scaleFactor"].includes(key))) return;
-    if (screen.getDisplayMatching(mainWindow.getBounds()).id === display.id) setWindowBounds(windowExpanded);
+    if (screen.getDisplayMatching(mainWindow.getBounds()).id === display.id) setWindowBounds();
   });
   screen.on("display-removed", () => {
     cancelSnap();
-    const target = targetBounds(windowExpanded);
+    const target = targetBounds();
     mainWindow.setBounds(target, false);
     syncContact(target);
     updateTray();
@@ -1029,14 +1051,48 @@ ipcMain.handle("spotify:dashboard", (event) => {
   return true;
 });
 
-ipcMain.handle("island:expanded", (event, expanded) => {
-  assertTrustedRenderer(event);
-  if (typeof expanded !== "boolean") throw new TypeError("Expanded state must be a boolean.");
-  if (expanded !== windowExpanded) {
-    setWindowBounds(expanded);
-    windowExpanded = expanded;
+function restingBounds(from, area) {
+  if (windowView === "expanded" && expandedOrigin?.view === restingView() &&
+      ["x", "y", "width", "height"].every(key => Math.abs(from[key] - expandedOrigin.full[key]) <= 1)) {
+    return contain(expandedOrigin.rest, area);
   }
-  return true;
+  if (windowView !== "expanded") from = { ...from, ...viewSize() };
+  const atSide = from.x <= area.x + 1 || from.x + from.width >= area.x + area.width - 1;
+  return planView(from, area, viewSize(restingView()), atSide ? null : glancePin).bounds;
+}
+
+// Renderer reserves the larger viewport before growing the glass and releases
+// it only after shrinking. Preview never moves the window or accepts coordinates.
+ipcMain.handle("island:view", (event, name, preview) => {
+  assertTrustedRenderer(event);
+  if (!["mini", "glance", "expanded"].includes(name) || typeof preview !== "boolean") {
+    throw new TypeError("Unknown island view");
+  }
+  // Windows rounds the physical window outwards at fractional DPI. Never
+  // feed that extra pixel back into each successive hover/collapse cycle.
+  const actual = mainWindow.getBounds();
+  const from = windowView === "expanded" ? actual : { ...actual, ...viewSize() };
+  const area = screen.getDisplayMatching(actual).workArea;
+  const hover = windowView !== "expanded" && name !== "expanded";
+  if (hover && (snapTimer || dragSession)) return null;
+  const transient = name === "glance" && restingView() === "mini";
+  let pin = null;
+  if (transient) {
+    pin = glancePin || (from.x - area.x >= compactSize.width - miniSize.width + 2 ? "right" : "left");
+  }
+  const preferred = name === restingView() ? restingBounds(from, area) : null;
+  const { bounds, anchorX, anchorY } = planView(from, area, viewSize(name), pin, preferred);
+  if (!preview && name !== windowView) {
+    if (!hover) cancelSnap();
+    expandedOrigin = name === "expanded"
+      ? { full: bounds, rest: restingBounds(from, area), view: restingView() } : null;
+    windowView = name;
+    glancePin = transient ? pin : null;
+    mainWindow.setBounds(bounds, false);
+    syncContact(bounds);
+    schedulePreferenceSave();
+  }
+  return { anchorX, anchorY, trailing: pin === "left" };
 });
 
 ipcMain.handle("island:drag", (event, phase, grip) => {
@@ -1062,7 +1118,7 @@ ipcMain.handle("island:drag", (event, phase, grip) => {
   // The cursor chooses the destination so clamping never traps a drag at a monitor seam.
   const display = screen.getDisplayNearestPoint(point);
   const area = display.workArea;
-  const next = contain({ ...(windowExpanded ? expandedSize : compactSize),
+  const next = contain({ ...viewSize(),
     x: point.x - drag.grip.x, y: point.y - drag.grip.y }, area);
   if (drag.displayId !== display.id) {
     drag.samples.length = 0; // A monitor handoff can reposition the entire island in one frame.

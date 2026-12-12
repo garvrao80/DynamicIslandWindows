@@ -1,20 +1,18 @@
-# Lyrics Island v0.1.1-beta.5 — Liquid Glass
+## A smaller pill, with lyrics on hover
 
-Liquid Glass is an optional theme for the compact pill and expanded lyrics view. It adds brighter edges, a translucent tint, and glass-style controls without capturing the desktop. The original look stays the default.
+**Mini** keeps just the album cover and playback controls visible. Hover for **Glance** to see the song title and current lyric. Double-click the cover or text for the full player, then close it to return to the pill.
 
-## Try Liquid Glass
+- Prefer the previous layout? Choose **Settings → Compact display → Always show lyrics**. Choose **Controls only** to turn off hover expansion.
+- Enable **Settings → Liquid glass → Save** for album-tinted glass, transparent playback buttons, and a subtle highlight that follows your pointer. The original theme is still the default.
+- Both themes keep the controls under your pointer as the pill opens. The pill grows inward at screen edges and remembers its resting position when you quit from the full player.
 
-1. Double-click the pill to expand it.
-2. Open **Settings**, check **Liquid glass**, and click **Save**.
-3. To return to the original look, uncheck the same setting and save.
+## Windows x64 downloads
 
-This release also updates the Windows packaging dependencies.
+- [Installer](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.6/LyricsIsland-Setup-0.1.1-beta.6-x64.exe) — installs Lyrics Island and adds shortcuts.
+- [Portable](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.6/LyricsIsland-Portable-0.1.1-beta.6-x64.exe) — runs without installation.
 
-## Windows downloads
+Quit any older copy from the system tray first. Open the download and play a song in Spotify desktop on the same PC. Local playback needs no developer account, Node.js, or terminal.
 
-- **Setup:** `LyricsIsland-Setup-0.1.1-beta.5-x64.exe` installs the app and adds shortcuts.
-- **Portable:** `LyricsIsland-Portable-0.1.1-beta.5-x64.exe` runs without installation.
+This is an unsigned beta for Windows 10 (1809 or newer) and Windows 11. Windows may display a reputation warning. Synced lyrics depend on LRCLIB coverage.
 
-Quit the previous version from the tray before launching the update. Neither download needs Node.js or a terminal. Start a track in Spotify desktop on the same PC; local playback doesn't require a Spotify developer account.
-
-Both downloads are unsigned Windows x64 builds, so Windows may show a SmartScreen warning. Local playback requires Windows 10 version 1809 or later or Windows 11. Synced lyrics depend on LRCLIB coverage.
+[What's changed since beta.5](https://github.com/garvrao80/DynamicIslandWindows/compare/v0.1.1-beta.5...v0.1.1-beta.6) · [Report an issue](https://github.com/garvrao80/DynamicIslandWindows/issues/new/choose)

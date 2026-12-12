@@ -9,9 +9,11 @@
     />
     <title>Lyrics Island</title>
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./glass.css" />
   </head>
   <body>
-    <main id="island" class="island" aria-label="Lyrics Island">
+    <main id="island" class="island mini" aria-label="Lyrics Island">
+      <canvas id="glassLens" aria-hidden="true"></canvas>
       <svg id="notchOutline" aria-hidden="true"><path fill="none" stroke="rgba(245,255,251,.15)" /></svg>
       <div id="dockGlow" aria-hidden="true"></div>
       <section class="compact">
@@ -108,11 +110,19 @@
           <div class="settings-actions">
             <button type="button" id="importLrc">Import .lrc for song</button>
             <button type="button" id="removeLrc" hidden>Use automatic lyrics</button>
+            <label class="display-option">Compact display
+              <select id="compactDisplay">
+                <option value="adaptive">Adaptive</option>
+                <option value="lyrics">Always show lyrics</option>
+                <option value="controls">Controls only</option>
+              </select>
+            </label>
           </div>
           <output id="settingsMessage" aria-live="polite"></output>
           <div class="settings-actions">
             <button hidden id="dashboard" type="button">Dashboard</button>
             <button hidden id="connect" type="button">Connect</button>
+            <button id="dismissSettings" type="button">Cancel</button>
             <button type="submit">Save</button>
             <label class="toggle"><input type="checkbox" id="liquidGlass" /> Liquid glass</label>
           </div>
@@ -120,6 +130,8 @@
       </section>
     </main>
 
+    <script src="./glass.js"></script>
+    <script src="./views.js"></script>
     <script src="./renderer.js"></script>
     <script src="./notch.js"></script>
   </body>

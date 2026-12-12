@@ -1,0 +1,239 @@
+/* The lens never owns input, layout, or text. */
+#glassLens { display: none; }
+.island.liquid-glass {
+  --glass-density: 1;
+  --accent: #fff;
+  --ink-dim: rgb(255 255 255 / .72);
+  --spring: cubic-bezier(.22, 1.42, .38, 1);
+  --glaze: inset 0 1px 1px #ffffff24, inset 0 -1px 1px #ffffff0d,
+    inset 1px 0 1px #ffffff09, inset -1px 0 1px #ffffff09;
+  isolation: isolate;
+  background: rgb(12 12 15 / calc(.25 + .37 * var(--glass-density)));
+  color: white;
+  border-color: transparent;
+  box-shadow: none;
+  font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+}
+.liquid-glass #glassLens, .liquid-glass::before, .liquid-glass::after {
+  display: block;
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  pointer-events: none;
+  border-radius: inherit;
+}
+.liquid-glass #glassLens {
+  z-index: -3;
+  opacity: calc(.85 * var(--glass-density));
+}
+.liquid-glass::before {
+  content: "";
+  z-index: -2;
+  background: var(--artwork-url) left 40% / 72% auto no-repeat;
+  mask-image: linear-gradient(95deg, black, #0007 40%, transparent 75%);
+  filter: blur(clamp(22px, 7vw, 62px)) saturate(1.65);
+  opacity: calc(.24 * var(--glass-density));
+}
+.liquid-glass::after {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(155deg, #fff1, transparent 39%, #0001);
+  box-shadow: var(--glaze);
+}
+.liquid-glass.shaped::after { box-shadow: none; }
+.liquid-glass #notchOutline path { stroke: #ffffff52; stroke-width: 1.6; }
+.liquid-glass .expanded::before { display: none; }
+.liquid-glass :is(.art, .expanded-art) {
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  box-shadow: 0 5px 15px #0003, inset 0 1px 0 #ffffff12;
+  border-color: #ffffff1c;
+}
+.liquid-glass .art { border-radius: 14px; }
+.liquid-glass .expanded-art { border-radius: 19%; }
+.liquid-glass .track, .liquid-glass .expanded-track {
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.liquid-glass .expanded-artist { margin-top: 2px; }
+.liquid-glass .status { font-size: 10px; color: #ffffff87; }
+.liquid-glass .progress-time { font-variant-numeric: tabular-nums; font-size: 10px; }
+.liquid-glass .progress-fill { box-shadow: none; background: #fff; }
+.liquid-glass .progress-track { background: #ffffff30; }
+.liquid-glass .progress-fill::after {
+  height: 12px;
+  width: 18px;
+  right: -9px;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px #0003, inset 0 -2px 3px #0001;
+}
+
+.liquid-glass .lyric-line {
+  font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  font-size: clamp(15px, 3.4vh, 21px);
+  letter-spacing: -.025em;
+  line-height: 1.32;
+  color: white;
+  font-weight: 600;
+  opacity: .32;
+  transform: scale(.94);
+  text-wrap: balance;
+}
+.liquid-glass .lyric-line.near { opacity: .6; transform: scale(.975); }
+.liquid-glass .lyric-line:hover { opacity: .9; }
+.liquid-glass .lyric-line.active {
+  font-weight: 700;
+  opacity: 1;
+  transform: scale(1.055);
+  text-shadow: 0 1px 7px #0003;
+}
+
+/* The transport bar provides the glass surface for all playback buttons. */
+.liquid-glass :is(.controls, .expanded-controls, .close-button, .resize-handle, #backToLive) {
+  border-radius: 999px;
+  background: linear-gradient(160deg, #ffffff1d, #ffffff0c 62%, #ffffff17);
+  box-shadow: var(--glaze), 0 3px 8px #0002;
+  backdrop-filter: blur(9px) saturate(130%);
+}
+.liquid-glass :is(.controls, .expanded-controls) {
+  gap: 2px;
+  padding: 2px 4px;
+}
+.liquid-glass .expanded-controls { gap: 5px; }
+.liquid-glass .icon-button {
+  border: 0;
+  box-shadow: none;
+  background-color: transparent;
+  color: #fff;
+}
+.liquid-glass :is(.controls, .expanded-controls) .icon-button { background: transparent; }
+.liquid-glass .icon-button svg { stroke-width: 1.85; }
+.liquid-glass :is(#previous, #next, #expandedPrevious, #expandedNext) svg {
+  fill: currentColor;
+  stroke-width: 1.7;
+}
+.liquid-glass .icon-button:hover { background-color: #ffffff1f; }
+.liquid-glass :is(.close-button, .resize-handle) { color: #ffffffc9; }
+.liquid-glass .icon-button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+
+/* A single inset sheet, with no competing lyrics or controls behind it. */
+.liquid-glass.settings-open :is(.expanded-grid, .close-button, .resize-handle) {
+  visibility: hidden;
+}
+.liquid-glass .settings-popover {
+  inset: 9px;
+  max-width: none;
+  max-height: none;
+  padding: 10px 16px;
+  gap: clamp(5px, 2.5vh, 10px);
+  border-radius: 24px;
+  background: #17171ace;
+  backdrop-filter: blur(20px) saturate(135%);
+  box-shadow: var(--glaze);
+  border: 0;
+  font-size: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 transparent;
+  align-content: safe center;
+  visibility: hidden;
+}
+.liquid-glass.settings-open .settings-popover { visibility: visible; }
+.liquid-glass.shaped .settings-popover {
+  inset: calc(9px + var(--notch-top)) calc(9px + var(--notch-right))
+         calc(9px + var(--notch-bottom)) calc(9px + var(--notch-left));
+}
+.liquid-glass .settings-row { justify-content: space-between; }
+.liquid-glass .settings-actions :is(#songTiming, .toggle) { margin-right: auto; }
+.liquid-glass .settings-actions .toggle { order: -1; }
+.liquid-glass .settings-popover :is(input:not([type=checkbox],[type=range]), button),
+.liquid-glass .settings-popover :is(#shortcut, #playbackSource, #compactDisplay) {
+  font: inherit;
+  color: white;
+  border: none;
+  height: 28px;
+  background: #ffffff10;
+  padding: 0 12px;
+  border-radius: 18px;
+  box-shadow: var(--glaze);
+}
+.liquid-glass .settings-popover option { background: #202022; }
+.liquid-glass .settings-popover select { cursor: pointer; }
+.liquid-glass .settings-popover button:disabled { opacity: .5; }
+.liquid-glass .settings-popover button:hover { background-color: #ffffff26; }
+.liquid-glass .settings-popover button[type="submit"] {
+  background: #fff;
+  color: #18181b;
+  padding: 0 22px;
+  font-weight: 600;
+}
+.liquid-glass .toggle { color: #fff; cursor: pointer; gap: 8px; }
+.liquid-glass .toggle input {
+  appearance: none;
+  display: grid;
+  align-items: center;
+  width: 31px;
+  height: 19px;
+  padding: 2px;
+  border: none;
+  cursor: pointer;
+  background: #fff2;
+  box-shadow: var(--glaze);
+}
+.liquid-glass .toggle input::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 3px #0003;
+}
+.liquid-glass .toggle input:checked { background: #2387f4; }
+.liquid-glass .toggle input:checked::before { transform: translateX(12px); }
+.liquid-glass .settings-popover :focus-visible { outline: 2px solid #a4d7ff; }
+.liquid-glass .opacity-slider input {
+  appearance: none;
+  background: linear-gradient(to right, #3996ff var(--amount), #ffffff26 var(--amount));
+  height: 6px;
+  border: none;
+}
+.liquid-glass .opacity-slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 25px;
+  height: 14px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px #0004;
+}
+.liquid-glass .opacity-slider input:active::-webkit-slider-thumb {
+  background: #ffffff69;
+  box-shadow: inset 0 0 0 1px #ffffff8c, inset 0 1px 4px #fff9, 0 2px 8px #0003;
+  transform: scale(1.2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .liquid-glass .toggle input::before, .liquid-glass .opacity-slider input::-webkit-slider-thumb {
+    transition: transform 310ms var(--spring);
+  }
+  .liquid-glass .toggle input { transition: background .18s; }
+  .liquid-glass .icon-button, .liquid-glass .settings-popover button {
+    transition: transform 320ms var(--spring), background-color 170ms ease, box-shadow 180ms ease;
+  }
+  .liquid-glass:not(.is-dragging) .icon-button:hover { transform: scale(1.075); }
+  .liquid-glass:not(.is-dragging) .icon-button:active {
+    transform: scale(.9);
+    transition-duration: 85ms;
+  }
+  .liquid-glass .progress-fill::after { transition: opacity .16s, scale .28s var(--spring); }
+  .liquid-glass .progress-track:active .progress-fill::after { scale: 1.2; }
+  .liquid-glass .settings-popover {
+    transition: opacity .17s, transform .32s cubic-bezier(.2,.95,.22,1.06), visibility 0s .17s;
+  }
+  .liquid-glass.settings-open .settings-popover { transition-delay: 0s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .liquid-glass button, .liquid-glass .progress-fill, .liquid-glass .settings-popover {
+    transition: none;
+  }
+  .liquid-glass .icon-button:active { transform: none; }
+}

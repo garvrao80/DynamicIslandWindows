@@ -1,8 +1,31 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises"), path = require("node:path"), os = require("node:os");
-const { snap, snapProgress, contain, restore, remember, compactSize } = require("./placement");
+const { snap, snapProgress, contain, restore, remember, compactSize, miniSize, planView } = require("./placement");
 const { loadFile, readOverride, storeOverride, removeOverride } = require("./localLyrics");
+
+test("glance grows away from controls and returns to the exact mini position", () => {
+  const area = {x:-1440,y:40,width:1440,height:900};
+  for (const pin of ["left","right"]) {
+    const mini = {...miniSize, x:pin === "left" ? area.x : -600, y:90};
+    const glance = planView(mini, area, compactSize, pin);
+    assert.equal(glance.anchorX, pin === "left" ? 0 : 1);
+    assert.deepEqual(planView(glance.bounds, area, miniSize, pin).bounds, mini);
+  }
+});
+
+test("all view sizes stay attached at edges and corners on a secondary display", () => {
+  const area = {x:-1600,y:-108,width:1600,height:960};
+  for (const x of [0,.5,1]) for (const y of [0,1]) {
+    const mini = {...miniSize, x:area.x+x*(area.width-miniSize.width),y:area.y+y*(area.height-miniSize.height)};
+    for (const size of [compactSize, {width:604,height:282}]) {
+      const {bounds,anchorX,anchorY} = planView(mini,area,size);
+      assert.equal(anchorX,x);
+      assert.equal(anchorY,size.height===mini.height?0:y);
+      assert.deepEqual(planView(bounds,area,miniSize).bounds,mini);
+    }
+  }
+});
 
 test("monitor-relative placement survives rearrangement and clamps after resolution changes", () => {
   const area = { x: -1440, y: 50, width: 1440, height: 900 };
@@ -27,7 +50,7 @@ test("snap near work-area edges and corners but not in the interior", () => {
 
 test("full rectangle stays in the usable monitor area on every side, corner and monitor handoff", () => {
   for (const area of [{x:-1536,y:-120,width:1496,height:824},{x:0,y:48,width:1920,height:1032}]) {
-    for (const size of [compactSize,{width:651,height:317}]) {
+    for (const size of [miniSize,compactSize,{width:651,height:317}]) {
       for (const dx of [-10000,100,10000]) for (const dy of [-10000,90,10000]) {
         assert.deepEqual(contain({...size,x:area.x+dx,y:area.y+dy},area),{...size,
           x:area.x+(dx<0?0:dx===100?100:area.width-size.width),
