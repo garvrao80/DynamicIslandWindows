@@ -1,7 +1,7 @@
 <h1 align="center"><img src="docs/images/banner.png" width="100%" alt="Lyrics Island — floating Spotify lyrics for Windows"></h1>
 
 <p align="center">
-  <a href="https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.7"><img alt="Release 0.1.1-beta.7" src="https://img.shields.io/badge/release-0.1.1--beta.7-7952b3"></a>
+  <a href="https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.8"><img alt="Release 0.1.1-beta.8" src="https://img.shields.io/badge/release-0.1.1--beta.8-7952b3"></a>
   <a href="https://github.com/garvrao80/DynamicIslandWindows/actions/workflows/windows-build.yml"><img alt="Windows build" src="https://github.com/garvrao80/DynamicIslandWindows/actions/workflows/windows-build.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-237a62"></a>
 </p>
@@ -10,7 +10,7 @@ Keep Spotify in the background. **Lyrics Island** floats above your Windows apps
 
 ## Download for Windows
 
-**[Download installer](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.7/LyricsIsland-Setup-0.1.1-beta.7-x64.exe)** · [Run portable](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.7/LyricsIsland-Portable-0.1.1-beta.7-x64.exe) · [What's new in beta.7](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.7)
+**[Download installer](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.8/LyricsIsland-Setup-0.1.1-beta.8-x64.exe)** · [Run portable](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.8/LyricsIsland-Portable-0.1.1-beta.8-x64.exe) · [What's new in beta.8](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.8)
 
 Windows 10 (1809+) or Windows 11, x64. The installer adds shortcuts. The portable app runs without installation. Both builds are unsigned, so Windows may show a reputation warning.
 
@@ -58,7 +58,7 @@ Three fine lines move independently with the bass, mids, and treble. In Mini and
 
 The waves and their glow fade into the colors of each new cover. Black-and-white or missing artwork gets a soft silver wave. Audio analysis stays on your PC and uses only Spotify desktop, never your microphone or other apps.
 
-**Try it from source.** The beta.7 downloads don't include Silk Wave yet. On x64 Windows build 20348 or newer, [run from source](#run-from-source) and play a song in Spotify desktop. The visualizer is on by default in **Spotify on this PC** mode. See [visualizer settings and requirements](docs/guide.md#live-visualizer).
+**Included in both [beta.8 downloads](#download-for-windows).** Silk Wave is on by default in **Spotify on this PC** mode on x64 Windows build 20348 or newer. Play music in Spotify desktop with Windows animations enabled. See [visualizer settings and requirements](docs/guide.md#live-visualizer).
 
 ## Run from source
 

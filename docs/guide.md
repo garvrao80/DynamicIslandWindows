@@ -27,7 +27,7 @@ No Spotify account handy? Right-click the tray icon and select **Demo mode** to 
 
 ### Live visualizer
 
-In the source build, play music in Spotify desktop and choose **Spotify on this PC**. **Settings → Live visualizer → Save** toggles the effect in both themes. It starts enabled on supported PCs. In Mini and Glance, Silk Wave combines both stereo channels into three interwoven lines along the lower edge of the cover. In the full player, the waves appear on either side of the artwork. Bass, mids and treble drive the lines separately.
+With beta.8 or newer, play music in Spotify desktop and choose **Spotify on this PC**. **Settings → Live visualizer → Save** toggles the effect in both themes. It starts enabled on supported PCs. In Mini and Glance, Silk Wave combines both stereo channels into three interwoven lines along the lower edge of the cover. In the full player, the waves appear on either side of the artwork. Bass, mids and treble drive the lines separately.
 
 The waves and their glow pick up the main color of each cover and fade between colors as tracks change. Monochrome or unreadable artwork gets a soft silver wave.
 
