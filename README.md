@@ -4,7 +4,7 @@ Lyrics Island is a lightweight, floating music controller for Windows. It puts t
 
 This is an open-source Electron app inspired by the macOS LyricsNotch concept and rebuilt with Windows-friendly primitives.
 
-**Windows x64 · [v0.1.1-beta.6](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.6)** — [Download installer](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.6/LyricsIsland-Setup-0.1.1-beta.6-x64.exe) · [Download portable](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.6/LyricsIsland-Portable-0.1.1-beta.6-x64.exe)
+**Windows x64 · [v0.1.1-beta.7](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.7)** — [Download installer](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.7/LyricsIsland-Setup-0.1.1-beta.7-x64.exe) · [Download portable](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.7/LyricsIsland-Portable-0.1.1-beta.7-x64.exe)
 
 Quit any older copy from the tray, open the download, then play a song in Spotify on this PC. Neither build needs Node.js, a terminal, or a Spotify developer account for local playback. These beta builds are unsigned.
 
@@ -25,13 +25,11 @@ Quit any older copy from the tray, open the download, then play a song in Spotif
 - Optional Liquid Glass theme for both views, with a translucent tint and brighter edges. The original theme is still the default.
 - Windows portable and installer builds
 
-### Smoother transitions on `main`
+### New in beta.7: smoother transitions
 
 Hovering reveals the song title and current lyric without moving the playback buttons. Double-click even partway through the hover animation and the full player opens from the pill’s current position. Click **×** to bring the artwork and controls back together in the pill, even when it’s docked in a corner.
 
-These animation fixes are in the [source build](#run-from-source), not the beta.6 downloads.
-
-### New in beta.6
+### Choose your layout and theme
 
 - **Mini** shows the cover and playback buttons. Hover briefly for **Glance**, which adds the title and current lyric. Move away to shrink the pill again.
 - Double-click the cover or text to open the **full player** at your saved size. Use **Settings → Compact display** to choose **Adaptive** (default), **Always show lyrics** (the previous layout), or **Controls only**.
@@ -58,8 +56,8 @@ On Windows 10 (1809+) or Windows 11, start Spotify desktop and play a track on t
 
 ### Download a Windows build
 
-1. Open the [beta release](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.6).
-2. Download **LyricsIsland-Setup-0.1.1-beta.6-x64.exe** to install, or **LyricsIsland-Portable-0.1.1-beta.6-x64.exe** to run without installation. Neither needs Node.js or a terminal.
+1. Open the [beta release](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.7).
+2. Download **LyricsIsland-Setup-0.1.1-beta.7-x64.exe** to install, or **LyricsIsland-Portable-0.1.1-beta.7-x64.exe** to run without installation. Neither needs Node.js or a terminal.
 3. Quit any older Lyrics Island instance from its tray menu, then launch the downloaded app. The installer creates Windows shortcuts.
 4. Play a song in the Spotify desktop app. Double-click the pill to browse lyrics. If upgrading from the previous beta, choose **Settings → Spotify on this PC → Save** to use local playback.
 
