@@ -1,5 +1,5 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, screen, shell, globalShortcut, dialog, systemPreferences } = require("electron");
-const { compactSize, miniSize, planView, contain, remember, restore, snap, snapProgress } = require("./placement");
+const { compactSize, miniSize, hoverFrame, planView, contain, remember, restore, snap, snapProgress } = require("./placement");
 const { prepareLights } = require("./edgeLight");
 const findCover = require("./artwork").createCoverLookup();
 const { sample, releaseGlide, throwTarget } = require("./momentum");
@@ -296,6 +296,33 @@ function targetBounds(anchorBounds = null, destination = null) {
   return restore(size, display.workArea, anchorBounds ? remember(anchorBounds, display.workArea) : saved);
 }
 
+// Keep the same Windows surface for Mini and Glance. Resizing and moving a
+// transparent HWND on hover can show the previous frame at the new origin.
+// Dragging, snapping and persistence always operate on the visible rectangle.
+let miniRegion = null;
+function visibleBounds() {
+  const actual = mainWindow.getBounds();
+  return miniRegion ? { ...miniSize, x: actual.x + miniRegion.x, y: actual.y } : actual;
+}
+
+function placeIsland(bounds, hoverOnly = false) {
+  const adaptive = windowView === "mini" && config.compactDisplay === "adaptive";
+  const frame = adaptive ? hoverFrame(bounds, screen.getDisplayMatching(bounds).workArea) : null;
+  const region = frame?.region ?? null;
+  const native = frame?.bounds ?? bounds;
+  // A pure hover only changes the input region; never nudge the native
+  // rectangle through another fractional-DPI conversion.
+  const current = hoverOnly && mainWindow.getBounds();
+  if (!current || ["x","y","width","height"].some(k => Math.abs(current[k] - native[k]) > 1)) {
+    mainWindow.setBounds(native, false);
+  }
+  if (region?.x !== miniRegion?.x) {
+    miniRegion = region;
+    mainWindow.setShape(region ? [region] : []);
+    if (region) mainWindow.webContents.send("island:mini-anchor", region.x ? 1 : 0);
+  }
+}
+
 let lastContact = "";
 function syncContact(bounds) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -338,7 +365,7 @@ function finishPointerDrag(win, from, area, samples) {
     const eased = 1 - (1 - t) ** 3;
     const next = contain({ ...from, x: Math.round(from.x + dx * eased),
       y: Math.round(from.y + dy * eased) }, area);
-    if (next.x !== last.x || next.y !== last.y) win.setBounds(next, false);
+    if (next.x !== last.x || next.y !== last.y) placeIsland(next);
     last = next;
     if (t < 1) snapTimer = setTimeout(tick, 16);
     else { snapTimer = undefined; settle(); }
@@ -348,7 +375,7 @@ function finishPointerDrag(win, from, area, samples) {
 
 function dockAfterDrag(win, throwLanding = null) {
   cancelSnap();
-  const observed = win.getBounds();
+  const observed = visibleBounds();
   const display = screen.getDisplayMatching(observed);
   const area = display.workArea;
   // setPosition round-trips the native width through integer DIPs each frame.
@@ -362,7 +389,7 @@ function dockAfterDrag(win, throwLanding = null) {
   const dx = to.x - from.x, dy = to.y - from.y;
   const distance = Math.hypot(dx, dy);
   if (systemPreferences.getAnimationSettings().prefersReducedMotion) {
-    if (distance) win.setBounds(to, false);
+    if (distance) placeIsland(to);
     syncContact(to);
     return;
   }
@@ -376,7 +403,7 @@ function dockAfterDrag(win, throwLanding = null) {
     const progress = snapProgress(time);
     const x = Math.round(from.x + progress * dx), y = Math.round(from.y + progress * dy);
     if (x !== lastX || y !== lastY) {
-      win.setBounds({ ...from, x, y }, false);
+      placeIsland({ ...from, x, y });
       lastX = x; lastY = y;
     }
     if (time < 1) snapTimer = setTimeout(tick, 16);
@@ -396,8 +423,8 @@ function setWindowBounds(preservePosition = true) {
   dragSession = null;
   cancelSnap();
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const target = targetBounds(preservePosition ? mainWindow.getBounds() : null);
-  mainWindow.setBounds(target, false);
+  const target = targetBounds(preservePosition ? visibleBounds() : null);
+  placeIsland(target);
   syncContact(target);
 }
 
@@ -455,14 +482,15 @@ function createWindow() {
   setWindowBounds(false);
   mainWindow.webContents.on("did-finish-load", () => {
     if (windowView !== restingView()) {
-      const actual = mainWindow.getBounds();
+      const actual = visibleBounds();
       const rest = restingBounds(actual, screen.getDisplayMatching(actual).workArea);
       windowView = restingView();
       glancePin = expandedOrigin = null;
-      mainWindow.setBounds(rest, false);
+      placeIsland(rest);
     }
     lastContact = "";
-    syncContact(mainWindow.getBounds());
+    if (miniRegion) mainWindow.webContents.send("island:mini-anchor", miniRegion.x ? 1 : 0);
+    syncContact(visibleBounds());
   });
   mainWindow.once("ready-to-show", () => mainWindow.show());
 }
@@ -474,7 +502,7 @@ function schedulePreferenceSave() {
 
 function savePlacement() {
   if (!mainWindow || mainWindow.isDestroyed() || !config) return;
-  const actual = mainWindow.getBounds();
+  const actual = visibleBounds();
   // Reopening after quitting in Glance or Full should match collapsing first.
   const display = screen.getDisplayMatching(actual);
   const bounds = restingBounds(actual, display.workArea);
@@ -517,7 +545,7 @@ function updateTray() {
           cancelSnap();
           savePlacement();
           const target = targetBounds(null, display);
-          mainWindow.setBounds(target, false);
+          placeIsland(target);
           syncContact(target);
           schedulePreferenceSave();
           mainWindow.showInactive();
@@ -817,7 +845,7 @@ app.whenReady().then(() => {
   screen.on("display-removed", () => {
     cancelSnap();
     const target = targetBounds();
-    mainWindow.setBounds(target, false);
+    placeIsland(target);
     syncContact(target);
     updateTray();
   });
@@ -853,6 +881,7 @@ ipcMain.handle("config:save", (event, nextConfig) => {
   const enteringDemo = !config.demoMode && update.demoMode === true;
   const switchingSource = update.windowsMedia !== undefined && update.windowsMedia !== config.windowsMedia;
   config = writeConfig({ ...config, ...update });
+  if (windowView === "mini" && update.compactDisplay !== undefined) placeIsland(visibleBounds(), true);
   if (!config.snapEdges) { cancelSnap(); syncContact(null); }
   if (leavingDemo || enteringDemo || switchingSource) {
     closeWindowsMedia();
@@ -1070,7 +1099,7 @@ ipcMain.handle("island:view", (event, name, preview) => {
   }
   // Windows rounds the physical window outwards at fractional DPI. Never
   // feed that extra pixel back into each successive hover/collapse cycle.
-  const actual = mainWindow.getBounds();
+  const actual = visibleBounds();
   const from = windowView === "expanded" ? actual : { ...actual, ...viewSize() };
   const area = screen.getDisplayMatching(actual).workArea;
   const hover = windowView !== "expanded" && name !== "expanded";
@@ -1078,7 +1107,7 @@ ipcMain.handle("island:view", (event, name, preview) => {
   const transient = name === "glance" && restingView() === "mini";
   let pin = null;
   if (transient) {
-    pin = glancePin || (from.x - area.x >= compactSize.width - miniSize.width + 2 ? "right" : "left");
+    pin = glancePin || (hoverFrame(from, area).region.x ? "right" : "left");
   }
   const preferred = name === restingView() ? restingBounds(from, area) : null;
   const { bounds, anchorX, anchorY } = planView(from, area, viewSize(name), pin, preferred);
@@ -1088,7 +1117,7 @@ ipcMain.handle("island:view", (event, name, preview) => {
       ? { full: bounds, rest: restingBounds(from, area), view: restingView() } : null;
     windowView = name;
     glancePin = transient ? pin : null;
-    mainWindow.setBounds(bounds, false);
+    placeIsland(bounds, hover);
     syncContact(bounds);
     schedulePreferenceSave();
   }
@@ -1100,12 +1129,12 @@ ipcMain.handle("island:drag", (event, phase, grip) => {
   if (phase === "cancel") { dragSession = null; return; }
   const point = screen.getCursorScreenPoint();
   if (phase === "start") {
-    const bounds = mainWindow.getBounds();
+    const bounds = visibleBounds();
     if (!grip || !Number.isFinite(grip.x) || !Number.isFinite(grip.y)) return;
     cancelSnap();
     const samples = [];
     sample(samples, bounds, performance.now());
-    dragSession = { samples, displayId: screen.getDisplayMatching(bounds).id, grip: { x: clamp(Math.round(grip.x), 0, bounds.width),
+    dragSession = { samples, displayId: screen.getDisplayMatching(bounds).id, grip: { x: clamp(Math.round(grip.x) - (miniRegion?.x ?? 0), 0, bounds.width),
       y: clamp(Math.round(grip.y), 0, bounds.height) }, start: point, moved: false };
     return;
   }
@@ -1126,7 +1155,7 @@ ipcMain.handle("island:drag", (event, phase, grip) => {
   }
   sample(drag.samples, next, performance.now());
   if (!drag.last || ["x", "y", "width", "height"].some(k => next[k] !== drag.last[k])) {
-    mainWindow.setBounds(next, false);
+    placeIsland(next);
     drag.last = next;
   }
   if (phase === "end") finishPointerDrag(mainWindow, next, area, drag.samples);

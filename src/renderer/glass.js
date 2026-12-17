@@ -84,7 +84,10 @@ const glassLens = (() => {
       draw(x, y) {
         const w = shell.offsetWidth, h = shell.offsetHeight;
         const scale = Math.min(devicePixelRatio, 2, 1600/w, 960/h);
-        const width = Math.round(w*scale), height = Math.round(h*scale);
+        // Keep one WebGL backing buffer during hover. The shader still uses
+        // the visible CSS size for the bevel and the lens highlights.
+        const bufferWidth = h === 63 ? Math.max(w, 308) : w;
+        const width = Math.round(bufferWidth*scale), height = Math.round(h*scale);
         if (canvas.width !== width) canvas.width = width;
         if (canvas.height !== height) canvas.height = height;
         gl.viewport(0, 0, width, height);

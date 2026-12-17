@@ -1,8 +1,19 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises"), path = require("node:path"), os = require("node:os");
-const { snap, snapProgress, contain, restore, remember, compactSize, miniSize, planView } = require("./placement");
+const { snap, snapProgress, contain, restore, remember, compactSize, miniSize, hoverFrame, planView } = require("./placement");
 const { loadFile, readOverride, storeOverride, removeOverride } = require("./localLyrics");
+
+test("adaptive hover reserves a stable viewport with only the visible mini accepting clicks", () => {
+  const area = { x:-1600, y:40, width:1600, height:900 };
+  for (const dx of [0, 1, 112, 113, 114, 500, area.width-miniSize.width]) {
+    const mini = { ...miniSize, x:area.x+dx, y:area.y };
+    const { bounds, region } = hoverFrame(mini, area);
+    assert.deepEqual(contain(bounds, area), bounds);
+    assert.deepEqual({ ...region, x:bounds.x+region.x, y:bounds.y+region.y }, mini);
+    assert.deepEqual(planView(mini, area, compactSize, region.x ? "right" : "left").bounds, bounds);
+  }
+});
 
 test("glance grows away from controls and returns to the exact mini position", () => {
   const area = {x:-1440,y:40,width:1440,height:900};

@@ -70,6 +70,10 @@ input {
 }
 
 .island.mini { width: var(--mini-width); }
+.island:not(.expanded-mode, .morphing) {
+  container-type: inline-size;
+  --morph-ease: cubic-bezier(.34, 0, .16, 1);
+}
 .island.mini-target .compact { width: calc(var(--mini-width) - 2px); }
 .island.is-resizing, .island.initializing { transition: none; }
 .island.is-dragging, .island.is-dragging * { cursor: grabbing !important; }
@@ -191,10 +195,20 @@ input {
   -webkit-app-region: no-drag;
 }
 .meta > * { margin-inline: 9px; }
+/* Keep the title and lyric at their final measure. Moving the cover and
+   clipping the text prevents the ellipsis from changing on every frame. */
+.island:not(.expanded-mode, .morphing, .trailing, .local-idle) .compact {
+  --reveal-gap: max(0px, 306px - 100cqw);
+  width: 306px;
+  left: auto;
+  right: 0;
+  translate: none;
+}
+.compact .art { translate: var(--reveal-gap, 0px) 0; }
+.compact .meta { clip-path: inset(0 0 0 var(--reveal-gap, 0px)); }
 .island.mini:not(.local-idle) .meta {
   opacity: 0;
   pointer-events: none;
-  filter: blur(3px);
 }
 /* Against the left edge the extra space opens after the stationary controls. */
 .island.trailing:not(.local-idle) .compact {
@@ -209,7 +223,7 @@ input {
   width: calc(308px - var(--mini-width) + 4px - var(--notch-right, 0px));
 }
 @media (prefers-reduced-motion: no-preference) {
-  .meta { transition: opacity 180ms ease 90ms, filter 180ms ease 90ms; }
+  .meta { transition: opacity 170ms ease 115ms; }
   .mini .meta { transition-delay: 0s; transition-duration: 100ms; }
 }
 

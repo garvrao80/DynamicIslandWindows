@@ -2,6 +2,17 @@ const compactSize = { width: 308, height: 63 };
 const miniSize = { width: 196, height: 63 };
 const clamp = (v, max) => Math.max(0, Math.min(v, max));
 
+// Pre-position the hover viewport without changing the visible pill's bounds.
+// Only the mini rectangle should accept clicks while the rest is transparent.
+function hoverFrame(mini, area) {
+  const extra = compactSize.width - miniSize.width;
+  const offset = mini.x - area.x >= extra + 2 ? extra : 0;
+  return {
+    bounds: { ...compactSize, x: mini.x - offset, y: mini.y },
+    region: { ...miniSize, x: offset, y: 0 }
+  };
+}
+
 function contain(bounds, area) {
   const width = Math.min(bounds.width, area.width);
   const height = Math.min(bounds.height, area.height);
@@ -54,4 +65,4 @@ function planView(from, area, size, pin, preferred) {
   };
 }
 
-module.exports = { compactSize, miniSize, planView, contain, remember, restore, snap, snapProgress };
+module.exports = { compactSize, miniSize, hoverFrame, planView, contain, remember, restore, snap, snapProgress };

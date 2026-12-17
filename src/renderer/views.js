@@ -1,5 +1,4 @@
-// The native window grows first and shrinks last. Only the visible surface
-// animates per frame; hidden parts of the wide viewport never persist at rest.
+// Mini and Glance share one viewport. Only the full player needs a resize.
 function createIslandViews(shell, compact, motion, bridge) {
   const panel = shell.querySelector(".expanded");
   const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -8,6 +7,7 @@ function createIslandViews(shell, compact, motion, bridge) {
   let flights = [];
   let held = [];
   const rest = () => policy === "lyrics" ? "glance" : "mini";
+  bridge.onMiniAnchor(anchor => shell.style.setProperty("--ax", anchor));
 
   function hover(delay = inside ? 150 : 400) {
     clearTimeout(timer);
@@ -64,7 +64,7 @@ function createIslandViews(shell, compact, motion, bridge) {
     }
     const before = shell.getBoundingClientRect();
     // Keep the existing pivot when reversing a partially completed transition.
-    if (next !== nativeView) {
+    if (!opening && next !== nativeView) {
       shell.style.setProperty("--ax", plan.anchorX);
       shell.style.setProperty("--ay", plan.anchorY);
     }
@@ -79,9 +79,14 @@ function createIslandViews(shell, compact, motion, bridge) {
       if (result) nativeView = next;
       if (id !== sequence) return;
       if (!result) { target = previous; hover(100); return; }
-      await frame();
-      await frame();
-      if (id !== sequence) return;
+      if (opening) {
+        // Switch pivots together with the native resize, never before it.
+        shell.style.setProperty("--ax", result.anchorX);
+        shell.style.setProperty("--ay", result.anchorY);
+        await frame();
+        await frame();
+        if (id !== sequence) return;
+      }
     }
 
     for (const animation of flights) animation.cancel();

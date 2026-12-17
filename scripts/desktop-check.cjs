@@ -36,12 +36,29 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     const pointer = type => js('island.dispatchEvent(new PointerEvent("pointer'+type+'",{pointerType:"mouse"}))');
     const playX = async () => win.getBounds().x + await js('play.getBoundingClientRect().x');
     const mini = win.getBounds();
-    assert.ok(Math.abs(mini.width-196)<=1);
+    assert.ok(Math.abs(mini.width-308)<=1);
+    assert.equal(await js('island.offsetWidth'),196);
     const buttonX = await playX();
+    await js(`window.hoverSamples = [];
+      window.sampleHover = () => {
+        const rect = island.getBoundingClientRect();
+        hoverSamples.push([rect.width, play.getBoundingClientRect().x,
+          track.getBoundingClientRect().width, art.getBoundingClientRect().x - rect.x]);
+        window.sampleFrame = requestAnimationFrame(sampleHover);
+      };
+      sampleHover()`);
     await pointer("enter");
     await wait(60);
     assert.equal(win.getBounds().width,mini.width);
     await until('island.offsetWidth===308 && getComputedStyle(track.parentElement).opacity==="1"');
+    assert.deepEqual(win.getBounds(),mini, "hover must not move or stretch the native surface");
+    const samples = await js('cancelAnimationFrame(window.sampleFrame); hoverSamples');
+    for (const [i, [width,x,textWidth,coverInset]] of samples.entries()) {
+      assert.ok(i === 0 || width >= samples[i-1][0], "hover moves in one direction");
+      assert.ok(Math.abs(x-samples[0][1])<=1, "no play button jump mid-hover");
+      assert.equal(textWidth,samples[0][2], "text never reflows during reveal");
+      assert.ok(Math.abs(coverInset-samples[0][3])<=1, "cover tracks the moving edge");
+    }
     assert.ok(Math.abs(await playX()-buttonX)<=1,"hover keeps play under cursor");
     await pointer("leave");
     await wait(180);
@@ -50,7 +67,8 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     await wait(300);
     assert.equal(await js('island.offsetWidth'),308, "re-entering cancels the pending contraction");
     await pointer("leave");
-    await until('Math.abs(innerWidth-196)<=1 && island.offsetWidth===196');
+    await until('island.offsetWidth===196 && !island.getAnimations().length');
+    assert.deepEqual(win.getBounds(),mini, "contracting also leaves the viewport stationary");
     assert.ok(Math.abs(win.getBounds().x-mini.x)<=1,JSON.stringify({mini,after:win.getBounds()}));
     await pointer("enter");
     await js('art.dispatchEvent(new MouseEvent("dblclick",{bubbles:true}))');
@@ -390,7 +408,8 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     assert.ok(Math.abs(position.center - 98) <= 1 && Math.abs(position.top - (area.height - 63)) <= 1,
       "saving while expanded retains the docked mini position: " + JSON.stringify(position));
     await js('setExpanded(false)');
-    assert.ok(Math.abs(win.getBounds().x-area.x)<=1 && Math.abs(win.getBounds().width-196)<=1);
+    assert.ok(Math.abs(win.getBounds().x-area.x)<=1 && Math.abs(win.getBounds().width-308)<=1);
+    assert.equal(await js('island.offsetWidth'),196);
     await js('window.lyricsIsland.saveConfig({compactDisplay:"lyrics"})');
     await until('island.offsetWidth===308');
     win.setBounds({width:308,height:63,x:cx,y:cy}); nativeMove(); win.emit("moved");

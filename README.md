@@ -136,6 +136,7 @@ Spotify Web API playback control requires an active Spotify Premium account. If 
 A fresh local profile prompts you to play a song in Spotify. Select **Spotify Web API** in Settings to reveal its Client ID and connection controls. On track changes, the island shows the confirmed title immediately, loads its cover, and displays **Finding lyrics…** until the lookup finishes.
 
 - Hover to see the song and current line. Double-click the cover or text to expand the player.
+  - **On `main` since beta.6:** The pill expands and contracts smoothly around the playback buttons. The buttons stay under your pointer and the text no longer shifts as it appears.
 - Drag either view from the artwork, title, lyrics, or playback buttons. A click still activates a button or seeks to a timed lyric; dragging it moves the island instead. The progress bar, resize handle, and settings form keep their own gestures.
 - Releasing a fast drag gives either view a short glide. Drag slowly or pause before releasing for precise placement. Grab again to interrupt; Windows reduced motion disables the glide.
 - Enable **Snap to edges** and flick toward an edge to dock from up to 420 Windows display units away. Aim diagonally to attach to a corner. A white glow marks the landing. Ordinary drags keep their 36-unit snap distance.
