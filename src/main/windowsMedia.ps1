@@ -66,7 +66,17 @@ function Invoke-SessionRequest($request) {
                 if ($null -eq $rate) { $rate = 1 }
                 $position += [Math]::Max(0, $age) * $rate
             }
-            return @{track=$media.Title; artist=$media.Artist; album=$media.AlbumTitle; isPlaying=$playing;
+            # The desktop player's oldest process owns its audio subprocesses.
+            # Process discovery must not interfere with reading media metadata.
+            $spotifyProcess = 0
+            if ($playing -and $request.visualizer) {
+                try {
+                    $root = Get-Process -Name Spotify -ErrorAction SilentlyContinue |
+                        Sort-Object StartTime | Select-Object -First 1
+                    if ($root) { $spotifyProcess = $root.Id }
+                } catch { }
+            }
+            return @{track=$media.Title; artist=$media.Artist; album=$media.AlbumTitle; isPlaying=$playing; spotifyProcess=$spotifyProcess;
                 durationMs=[long][Math]::Max(0,$duration); progressMs=[long][Math]::Max(0,[Math]::Min($position,$duration));
                 artworkUrl=(Get-Cover $media); canSeek=$info.Controls.IsPlaybackPositionEnabled}
         }

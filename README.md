@@ -43,6 +43,23 @@ Synced lyrics come from [LRCLIB](https://lrclib.net/), so coverage differs from 
 
 [All controls and screenshots](docs/guide.md) · [Troubleshooting](docs/guide.md#troubleshooting) · [Data and privacy](docs/guide.md#data-and-privacy)
 
+## Silk Wave
+
+Three fine lines move independently with the bass, mids, and treble. In Mini and Glance, they weave across the bottom of the cover. Open the full player and the left and right stereo channels move on either side of the artwork.
+
+<p align="center">
+  <img src="docs/images/silk-wave.png" width="604" alt="Full player with teal stereo waves flanking the album cover">
+</p>
+<p align="center">
+  <img src="docs/images/silk-wave-pink.png" width="196" alt="Mini with a pink wave on sunset artwork">
+  <img src="docs/images/silk-wave-blue.png" width="196" alt="Mini with a blue wave on night artwork">
+  <img src="docs/images/silk-wave-silver.png" width="196" alt="Mini with a silver wave on monochrome artwork">
+</p>
+
+The waves and their glow fade into the colors of each new cover. Black-and-white or missing artwork gets a soft silver wave. Audio analysis stays on your PC and uses only Spotify desktop, never your microphone or other apps.
+
+**Try it from source.** The beta.7 downloads don't include Silk Wave yet. On x64 Windows build 20348 or newer, [run from source](#run-from-source) and play a song in Spotify desktop. The visualizer is on by default in **Spotify on this PC** mode. See [visualizer settings and requirements](docs/guide.md#live-visualizer).
+
 ## Run from source
 
 On Windows with Git and [Node.js 24.12+](https://nodejs.org/), open PowerShell:
@@ -53,6 +70,8 @@ cd DynamicIslandWindows
 npm ci
 npm start
 ```
+
+Already have a clone? Quit Lyrics Island from the tray, pull the latest changes, and run `npm ci` again before `npm start` to install the new audio dependencies.
 
 For local builds and packaging, see [Build for Windows](docs/guide.md#build-for-windows).
 

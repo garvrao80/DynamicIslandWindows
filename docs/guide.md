@@ -25,6 +25,14 @@ No Spotify account handy? Right-click the tray icon and select **Demo mode** to 
 - **Adjust the timing.** In Settings, **Lyrics early** delays this song’s lyrics by 250 ms. **Lyrics late** advances them by 250 ms. Each click saves automatically. **Reset** clears the song correction. The global offset still applies to every song.
 - **Import lyrics.** While a track plays, select **Settings → Import .lrc for song** and choose a UTF-8 file with timestamps. The app saves a local copy for that track and playback source. Choose **Use automatic lyrics** to remove it and return to LRCLIB.
 
+### Live visualizer
+
+In the source build, play music in Spotify desktop and choose **Spotify on this PC**. **Settings → Live visualizer → Save** toggles the effect in both themes. It starts enabled on supported PCs. In Mini and Glance, Silk Wave combines both stereo channels into three interwoven lines along the lower edge of the cover. In the full player, the waves appear on either side of the artwork. Bass, mids and treble drive the lines separately.
+
+The waves and their glow pick up the main color of each cover and fade between colors as tracks change. Monochrome or unreadable artwork gets a soft silver wave.
+
+The visualizer uses [Windows process loopback](https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ne-audioclientactivationparams-audioclient_activation_type) on x64 Windows build 20348 or newer. It stays quiet when audio is unavailable, playback is remote, Windows animations are disabled, or you use Demo or the Web API. Lyrics and controls still work independently.
+
 ### Appearance and shortcuts
 
 **Compact display** defaults to **Adaptive**. Choose **Always show lyrics** to keep Glance visible, or **Controls only** for Mini. The original theme is the default. **Liquid glass** picks up colors from the cover without capturing your desktop. Adjust opacity without dimming the lyrics. The theme respects Windows reduced motion and uses a translucent fallback without WebGL.
@@ -50,6 +58,8 @@ For playback on another device, configure the optional Spotify Web API source.
 Each Web API user needs their own Spotify Developer application. Spotify requires the owner of a development-mode app to have Premium; development-mode apps are intended for personal use or small tests, and additional users need to be allowlisted. Playback control also requires Premium. See [Spotify's current quota-mode requirements](https://developer.spotify.com/documentation/web-api/concepts/quota-modes).
 
 ## Data and privacy
+
+When the visualizer is enabled, a local helper analyzes the Spotify desktop process and its children during visible playback. It sends only frequency levels to the player. It never uses the microphone or the full system mix, saves no audio, and transmits no audio over the network.
 
 Local playback uses Windows media sessions to read track information, available artwork and playback position. Lyrics Island sends track metadata to [LRCLIB](https://lrclib.net/) for lyrics. If local playback omits artwork, it looks up the track, artist and album in Apple’s iTunes catalog. No Spotify token is sent to Apple.
 

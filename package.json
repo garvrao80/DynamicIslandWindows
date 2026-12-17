@@ -21,6 +21,10 @@
   ],
   "author": "Garv Rao",
   "license": "MIT",
+  "dependencies": {
+    "fft.js": "4.0.4",
+    "loopback-capture": "5.0.0"
+  },
   "overrides": {
     "cross-spawn@>=7 <7.1.1": "7.1.2",
     "minimatch@>=7 <11.0.10": "11.0.12",
@@ -34,6 +38,7 @@
   "build": {
     "appId": "dev.garvrao.lyricsisland",
     "productName": "Lyrics Island",
+    "asarUnpack": ["node_modules/loopback-capture/prebuilds/win32-x64/*.node"],
     "directories": {
       "output": "release"
     },

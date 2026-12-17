@@ -7,6 +7,7 @@ app.setPath("userData",profile);
 app.setLoginItemSettings = () => {};
 let track = "A", progress = 2000, choose, finishOnline, callback;
 const media = require("../src/main/windowsMedia");
+const { bands, fineBands, frameSize } = require("../src/main/spectrum");
 const transport = [];
 media.getWindowsPlayback = async () => ({uri:track, track, artist:"Fixture", isPlaying:true, progressMs:progress, durationMs:60000});
 media.requestWindowsMedia = async (action, ms) => { transport.push(action); if (action === "seek") progress = ms; };
@@ -33,6 +34,17 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
   try {
     await until('currentState?.playback?.uri === "A"');
     await until('art.style.backgroundImage.includes("data:image/") && expandedArt.style.backgroundImage === art.style.backgroundImage');
+    assert.ok(await js(`(() => {
+      const pixels = new Uint8ClampedArray(16*16*4);
+      const fill = rgb => { for (let i=0; i<pixels.length; i+=4) pixels.set([...rgb,255],i); };
+      fill([7,14,48]);
+      pixels.set([255,0,0,255]); // A small red logo must not override the navy background.
+      const [red,green,blue] = waveTint(pixels);
+      fill([90,90,90]);
+      const neutral = waveTint(pixels);
+      return blue > 230 && blue > red + 100 && blue > green &&
+        Math.min(...neutral) > 185 && Math.max(...neutral)-Math.min(...neutral) < 25;
+    })()`), "dark and grayscale covers stay visible without over-weighting a logo");
     const pointer = type => js('island.dispatchEvent(new PointerEvent("pointer'+type+'",{pointerType:"mouse"}))');
     const visible = async () => {
       const b = win.getBounds();
@@ -56,6 +68,29 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     const mini = win.getBounds();
     assert.ok(Math.abs(mini.width-604)<=1);
     assert.equal(await js('island.offsetWidth'),196);
+    const checkSpectrum = async (id, rightOnly = false) => {
+      // No real capture in this test: the fixture has no Spotify process ID.
+      const before = await visible();
+      const signal = new Uint8Array(frameSize);
+      // Send left-only audio in the full view: no fabricated mirror wave.
+      signal.fill(180, rightOnly ? bands : 0, id === "stereoSpectrum" ? 2*bands + fineBands : 2*bands);
+      win.webContents.send("audio:spectrum", signal);
+      await until('island.classList.contains("sounding")');
+      await until(`(() => {
+        const canvas = document.getElementById("${id}");
+        const ctx = canvas.getContext("2d");
+        const half = Math.floor(canvas.width / 2);
+        // The blue fixture must tint the waves in both layouts, not just the glass.
+        const drawn = x => ctx.getImageData(x, 0, half, canvas.height).data.some((v,i,data) =>
+          i%4 === 2 && data[i+1] > 35 && v > data[i-2]+55);
+        return getComputedStyle(canvas).pointerEvents === "none" && drawn(0) &&
+          drawn(half) === (canvas.id === "miniSpectrum");
+      })()`);
+      assert.deepEqual(await visible(), before);
+      await until('!island.classList.contains("sounding")');
+    };
+    const audioEnabled = await js('currentState.config.canVisualize && !reducedMotion.matches');
+    if (audioEnabled) await checkSpectrum("miniSpectrum");
     const buttonX = await playX();
     await js(`window.hoverSamples = [];
       window.sampleHover = () => {
@@ -78,6 +113,7 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
       assert.ok(Math.abs(coverInset-samples[0][3])<=1, "cover tracks the moving edge");
     }
     assert.ok(Math.abs(await playX()-buttonX)<=1,"hover keeps play under cursor");
+    if (audioEnabled) await checkSpectrum("miniSpectrum", true);
     await pointer("leave");
     await wait(180);
     assert.equal(await js('island.offsetWidth'),308);
@@ -124,6 +160,16 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     assert.deepEqual(await visible(),originalPill,"an interrupted hover returns to Mini");
     await fullTransition(true);
     assert.equal(await js('island.classList.contains("liquid-glass")'), false, "original theme is the default");
+    if (audioEnabled) {
+      await checkSpectrum("stereoSpectrum");
+      await js('settingsToggle.click(); visualizerInput.click(); settings.requestSubmit()');
+      await until('!currentState.config.visualizer && !island.classList.contains("settings-open")');
+      assert.equal(JSON.parse(fs.readFileSync(path.join(profile,"config.json"), "utf8")).visualizer, false);
+      win.webContents.send("audio:spectrum", new Uint8Array(frameSize).fill(200));
+      await wait(100);
+      assert.equal(await js('island.classList.contains("sounding")'), false);
+      await js('window.lyricsIsland.saveConfig({visualizer:true})');
+    }
     await js('settingsToggle.click(); playbackSource.value="web"; updateWebFields(); connect.click()');
     assert.ok(await js('settingsMessage.textContent.includes("Client ID") && settings.scrollWidth === settings.clientWidth'));
     await js('document.getElementById("dismissSettings").click()');
@@ -134,6 +180,7 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     assert.equal(JSON.parse(fs.readFileSync(path.join(profile, "config.json"), "utf8")).compactDisplay, "lyrics");
     await until('!island.classList.contains("settings-open")');
     assert.equal(await js('getComputedStyle(document.getElementById("glassLens")).pointerEvents'), "none");
+    if (audioEnabled) await checkSpectrum("stereoSpectrum");
     const density = await js('island.style.getPropertyValue("--glass-density")');
     await js('settingsToggle.click(); opacityInput.value="55"; opacityInput.dispatchEvent(new Event("input"))');
     assert.deepEqual(await js('[island.style.opacity, island.style.getPropertyValue("--glass-density")]'), ["1","0.55"]);

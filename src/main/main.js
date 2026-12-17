@@ -1,6 +1,7 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, screen, shell, globalShortcut, dialog, systemPreferences } = require("electron");
+const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, screen, shell, globalShortcut, dialog, systemPreferences, utilityProcess } = require("electron");
 const { compactSize, miniSize, hoverFrame, playerFrame, planView, contain, remember, restore, snap, snapProgress } = require("./placement");
 const { prepareLights } = require("./edgeLight");
+const { supported: canVisualize, createVisualizer } = require("./visualizer");
 const findCover = require("./artwork").createCoverLookup();
 const { sample, releaseGlide, throwTarget } = require("./momentum");
 const { loadFile, storeOverride, readOverride, removeOverride } = require("./localLyrics");
@@ -27,6 +28,23 @@ const rendererPath = path.resolve(__dirname, "../renderer/index.html");
 const trustedRendererUrl = pathToFileURL(rendererPath).href;
 
 let mainWindow;
+let spotifyProcess = 0;
+const syncSpectrum = createVisualizer((...args) => utilityProcess.fork(...args), levels => {
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+    mainWindow.webContents.send("audio:spectrum", levels);
+  }
+});
+
+function wantsSpectrum() {
+  return canVisualize && config.visualizer === true && config.windowsMedia && !config.demoMode &&
+    !systemPreferences.getAnimationSettings().prefersReducedMotion;
+}
+
+function updateSpectrum() {
+  const active = wantsSpectrum() && state.playback?.isPlaying && !state.playback.empty &&
+    mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible();
+  syncSpectrum(active ? spotifyProcess : 0);
+}
 let tray;
 let config;
 let timer;
@@ -158,6 +176,8 @@ function publicConfig(playback) {
     shortcutUnavailable: Boolean(config.toggleShortcut && !registeredShortcut),
     snapEdges: config.snapEdges,
     liquidGlass: config.liquidGlass === true,
+    visualizer: config.visualizer === true,
+    canVisualize,
     compactDisplay: config.compactDisplay,
     position: config.position,
     demoMode: config.demoMode,
@@ -167,6 +187,7 @@ function publicConfig(playback) {
 }
 
 function clearPlaybackState() {
+  spotifyProcess = 0;
   latestAppliedRequest = ++playbackRequest;
   lastTrackKey = "";
   lastPlaybackRefreshAt = 0;
@@ -215,7 +236,7 @@ function validateConfigUpdate(nextConfig) {
   }
 
   const allowedKeys = new Set([
-    "toggleShortcut", "snapEdges", "liquidGlass", "compactDisplay",
+    "toggleShortcut", "snapEdges", "liquidGlass", "compactDisplay", "visualizer",
     "spotifyClientId",
     "demoMode",
     "windowsMedia",
@@ -228,6 +249,10 @@ function validateConfigUpdate(nextConfig) {
   }
 
   const update = {};
+  if (Object.hasOwn(nextConfig, "visualizer")) {
+    if (typeof nextConfig.visualizer !== "boolean") throw new TypeError("Invalid visualizer preference");
+    update.visualizer = nextConfig.visualizer;
+  }
   if (Object.hasOwn(nextConfig, "compactDisplay")) {
     if (!compactDisplays.includes(nextConfig.compactDisplay)) throw new TypeError("Invalid compact display");
     update.compactDisplay = nextConfig.compactDisplay;
@@ -474,6 +499,9 @@ function createWindow() {
     if (bounded.x !== proposed.x || bounded.y !== proposed.y) event.preventDefault();
   });
   mainWindow.on("hide", () => { dragSession = null; cancelSnap(); });
+  mainWindow.on("show", updateSpectrum);
+  mainWindow.on("hide", () => syncSpectrum(0));
+  mainWindow.on("closed", () => syncSpectrum(0));
   mainWindow.on("closed", cancelSnap);
   mainWindow.on("moved", () => {
     if (!dragging) return;
@@ -621,6 +649,7 @@ function publishState(patch = {}) {
 
   if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
     mainWindow.webContents.send("state:update", state);
+    updateSpectrum();
   }
 }
 
@@ -688,9 +717,11 @@ async function refreshPlayback(options = {}) {
       await refreshSavedToken();
     }
 
-    const playback = local ? await getWindowsPlayback() : await getCurrentPlayback(config);
+    const playback = local ? await getWindowsPlayback(wantsSpectrum()) : await getCurrentPlayback(config);
     if (request < latestAppliedRequest || config.demoMode || config.windowsMedia !== local) return;
     latestAppliedRequest = request;
+    spotifyProcess = local ? playback.spotifyProcess || 0 : 0;
+    delete playback.spotifyProcess;
     rateLimitUntil = 0;
     rateLimitKind = "";
     const trackKey = playback.empty ? "" : playback.uri;
@@ -870,6 +901,7 @@ app.on("window-all-closed", (event) => {
 });
 
 app.on("before-quit", () => {
+  syncSpectrum(0);
   cancelSnap();
   if (registeredShortcut) globalShortcut.unregister(registeredShortcut);
   closeWindowsMedia();

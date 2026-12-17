@@ -31,6 +31,8 @@ const timingButtons = settings.querySelectorAll("[data-timing]");
 const shortcut = document.getElementById("shortcut");
 const snapEdges = document.getElementById("snapEdges");
 const liquidGlassInput = document.getElementById("liquidGlass");
+const visualizerInput = document.getElementById("visualizer");
+const spectrum = createSpectrumView(island, window.lyricsIsland);
 const importLrc = document.getElementById("importLrc");
 const removeLrc = document.getElementById("removeLrc");
 const settingsMessage = document.getElementById("settingsMessage");
@@ -96,10 +98,23 @@ async function updateArtwork(url) {
   art.style.backgroundImage = expandedArt.style.backgroundImage = "";
   island.style.setProperty("--artwork-url", "none");
   glassLens.setCover(null);
+  spectrum.setCover(null);
   if (!url) return;
-  const image = new Image();
+  let image = new Image();
+  // Ask the fallback artwork host for readable pixels. If it doesn't allow
+  // canvas access, keep the ordinary image and use the neutral wave palette.
+  if (url.startsWith("https:") && currentState?.config?.windowsMedia) {
+    image.crossOrigin = "anonymous";
+  }
   image.src = url;
-  try { await image.decode(); } catch {
+  try {
+    await image.decode().catch(error => {
+      if (image.crossOrigin !== "anonymous" || version !== artworkVersion) throw error;
+      image = new Image();
+      image.src = url;
+      return image.decode();
+    });
+  } catch {
     // Allow the next playback sample to retry a transient image load failure.
     if (version === artworkVersion) requestedArtwork = undefined;
     return;
@@ -109,6 +124,7 @@ async function updateArtwork(url) {
   art.style.backgroundImage = expandedArt.style.backgroundImage = cover;
   island.style.setProperty("--artwork-url", cover);
   glassLens.setCover(image);
+  spectrum.setCover(image);
   fadeIn(art);
   fadeIn(expandedArt);
 }
@@ -391,6 +407,7 @@ function renderSettings(state) {
   sync(shortcut, config.toggleShortcut || "");
   sync(snapEdges, Boolean(config.snapEdges));
   sync(liquidGlassInput, config.liquidGlass === true);
+  sync(visualizerInput, config.visualizer === true);
   sync(compactDisplay, config.compactDisplay || "adaptive");
   views.configure(config.compactDisplay || "adaptive");
   sync(clientId, config.spotifyClientId || "");
@@ -424,6 +441,8 @@ function render(state) {
   importLrc.disabled = !playback.uri || state.config?.demoMode;
   removeLrc.hidden = state.lyrics?.source !== "Local LRC";
   renderSettings(state);
+  spectrum.enable(Boolean(state.config?.visualizer && state.config?.canVisualize &&
+    state.config?.windowsMedia && !state.config?.demoMode && playback.isPlaying && !playback.empty));
   const title = playback.track || "Lyrics Island";
   const artist = playback.artist || "Windows floating lyrics";
 
@@ -557,9 +576,14 @@ progressTrack.addEventListener("pointerdown", (event) => {
 });
 function updateWebFields() {
   const hide = playbackSource.value !== "web";
+  visualizerInput.disabled = !currentState?.config?.canVisualize || playbackSource.value !== "windows" || reducedMotion.matches;
+  visualizerInput.parentElement.title = visualizerInput.disabled
+    ? "Requires Spotify on this PC, Windows build 20348+ and motion enabled"
+    : "React to local Spotify audio only. No microphone or recordings.";
   for (const control of [clientId, dashboard, connect]) control.hidden = hide;
 }
 playbackSource.addEventListener("change", updateWebFields);
+reducedMotion.addEventListener("change", updateWebFields);
 settingsToggle.addEventListener("click", () => {
   if (island.classList.contains("settings-open")) return dismissSettings();
   island.classList.add("settings-open");
@@ -610,6 +634,7 @@ settings.addEventListener("submit", async (event) => {
     toggleShortcut: shortcut.value,
     snapEdges: snapEdges.checked,
     liquidGlass: liquidGlassInput.checked,
+    visualizer: visualizerInput.checked,
     compactDisplay: compactDisplay.value,
     ...(playbackSource.value === "web" ? { spotifyClientId: clientId.value.trim() } : {}),
     demoMode: playbackSource.value === "demo",

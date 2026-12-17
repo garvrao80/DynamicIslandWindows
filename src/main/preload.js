@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("lyricsIsland", {
   getState: () => ipcRenderer.invoke("state:get"),
+  onSpectrum: (callback) => { ipcRenderer.on("audio:spectrum", (_event, levels) => callback(levels)); },
   saveConfig: (config) => ipcRenderer.invoke("config:save", config),
   connectSpotify: () => ipcRenderer.invoke("spotify:connect"),
   openSpotifyDashboard: () => ipcRenderer.invoke("spotify:dashboard"),

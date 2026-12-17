@@ -34,7 +34,7 @@ function startWorker() {
   return instance;
 }
 
-function requestWindowsMedia(action, positionMs) {
+function requestWindowsMedia(action, positionMs, visualizer = false) {
   const result = queue.then(async () => {
     const instance = worker ||= startWorker();
     let timeout;
@@ -46,7 +46,7 @@ function requestWindowsMedia(action, positionMs) {
           if (worker === instance) worker = null;
           reject(new Error("Windows media session timed out"));
         }, 10000);
-        instance.child.stdin.write(JSON.stringify({ action, positionMs }) + "\n");
+        instance.child.stdin.write(JSON.stringify({ action, positionMs, visualizer }) + "\n");
       });
     } finally {
       clearTimeout(timeout);
@@ -57,8 +57,8 @@ function requestWindowsMedia(action, positionMs) {
   return result;
 }
 
-async function getWindowsPlayback() {
-  const sample = await requestWindowsMedia("read");
+async function getWindowsPlayback(visualizer = false) {
+  const sample = await requestWindowsMedia("read", undefined, visualizer);
   if (sample.empty) return sample;
   const identity = JSON.stringify([sample.track, sample.artist, sample.album]);
   return { ...sample, uri: "windows:" + createHash("sha256").update(identity).digest("hex") };
