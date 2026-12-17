@@ -34,9 +34,27 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     await until('currentState?.playback?.uri === "A"');
     await until('art.style.backgroundImage.includes("data:image/") && expandedArt.style.backgroundImage === art.style.backgroundImage');
     const pointer = type => js('island.dispatchEvent(new PointerEvent("pointer'+type+'",{pointerType:"mouse"}))');
+    const visible = async () => {
+      const b = win.getBounds();
+      const [x,y,width,height] = await js('(()=>{const r=island.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)})()');
+      return {x:b.x+x,y:b.y+y,width,height};
+    };
+    // Move the visible pill through the real drag IPC instead of resizing the
+    // native drawing surface to the dimensions of the pill in the fixture.
+    const movePill = async ({x,y}) => {
+      const b = win.getBounds(), r = await visible();
+      const cursor = screen.getCursorScreenPoint;
+      try {
+        screen.getCursorScreenPoint = () => ({x:r.x+20,y:r.y+20});
+        await js('window.lyricsIsland.drag("start",'+JSON.stringify({x:r.x-b.x+20,y:r.y-b.y+20})+')');
+        screen.getCursorScreenPoint = () => ({x:x+20,y:y+20});
+        await js('window.lyricsIsland.drag("move")');
+        await js('window.lyricsIsland.drag("cancel")');
+      } finally { screen.getCursorScreenPoint = cursor; }
+    };
     const playX = async () => win.getBounds().x + await js('play.getBoundingClientRect().x');
     const mini = win.getBounds();
-    assert.ok(Math.abs(mini.width-308)<=1);
+    assert.ok(Math.abs(mini.width-604)<=1);
     assert.equal(await js('island.offsetWidth'),196);
     const buttonX = await playX();
     await js(`window.hoverSamples = [];
@@ -70,9 +88,41 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     await until('island.offsetWidth===196 && !island.getAnimations().length');
     assert.deepEqual(win.getBounds(),mini, "contracting also leaves the viewport stationary");
     assert.ok(Math.abs(win.getBounds().x-mini.x)<=1,JSON.stringify({mini,after:win.getBounds()}));
+    const fullTransition = async opening => {
+      const surface = win.getBounds();
+      await js(`window.samples = [];
+        window.record = () => {
+          const r=island.getBoundingClientRect();
+          samples.push([r.x, r.y, r.width, r.height,
+            +getComputedStyle(compact).opacity + +getComputedStyle(document.querySelector(".expanded")).opacity]);
+          window.sampleFrame=requestAnimationFrame(record);
+        };
+        record();
+        ${opening ? 'art.dispatchEvent(new MouseEvent("dblclick",{bubbles:true}))' : 'document.getElementById("collapse").click()'}`);
+      await until('island.classList.contains("expanded-mode")==='+opening+' && !island.classList.contains("morphing")');
+      await wait(55);
+      const frames = await js('cancelAnimationFrame(sampleFrame);samples');
+      assert.deepEqual(win.getBounds(),surface,"the full player uses the same surface");
+      for (const [i,[x,y,w,h,opacity]] of frames.entries()) {
+        assert.ok(opacity >= .99,"no blank frame in the handoff");
+        if (!i) continue;
+        const [prevX,prevY,prevW,prevH] = frames[i-1];
+        const direction = opening ? 1 : -1;
+        assert.ok((w-prevW)*direction>=-1 && (h-prevH)*direction>=-1, "size never reverses");
+        assert.ok(Math.abs(x-prevX)<=Math.abs(w-prevW)+1 && Math.abs(y-prevY)<=Math.abs(h-prevH)+1,
+          "the pill must not jump while changing pivots: "+JSON.stringify([frames[i-1],frames[i]]));
+      }
+    };
+    const originalPill = await visible();
+    await fullTransition(true);
+    await fullTransition(false);
+    assert.deepEqual(await visible(),originalPill);
     await pointer("enter");
-    await js('art.dispatchEvent(new MouseEvent("dblclick",{bubbles:true}))');
-    await until('island.classList.contains("expanded-mode") && !island.classList.contains("morphing")');
+    await until('island.offsetWidth>196');
+    await fullTransition(true); // Interrupt the hover before Glance settles.
+    await fullTransition(false);
+    assert.deepEqual(await visible(),originalPill,"an interrupted hover returns to Mini");
+    await fullTransition(true);
     assert.equal(await js('island.classList.contains("liquid-glass")'), false, "original theme is the default");
     await js('settingsToggle.click(); playbackSource.value="web"; updateWebFields(); connect.click()');
     assert.ok(await js('settingsMessage.textContent.includes("Client ID") && settings.scrollWidth === settings.clientWidth'));
@@ -191,25 +241,25 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     await until('currentState.lyrics.source === "Local LRC"');
     await js('removeLrc.click()'); await until('currentState.lyrics.source === "Fixture"');
     await js('setExpanded(false)'); await wait(400);
-    assert.ok(Math.abs(win.getBounds().width - 308) <= 1); // Fractional Windows DPI rounding.
+    assert.equal((await visible()).width,308);
     // Drive the actual pointer listeners while independently controlling the
     // desktop cursor reported to main. Assert bounds BEFORE releasing the drag.
     const realCursor = screen.getCursorScreenPoint;
     for (const expanded of [false, true]) {
       await js('window.lyricsIsland.saveConfig({snapEdges:false})');
       if (expanded) { await js('setExpanded(true)'); await wait(400); }
-      const grip = await js('(()=>{const r=document.querySelector('+
+      const readGrip = () => js('(()=>{const r=document.querySelector('+
         JSON.stringify(expanded?".lyric-line.active":"#play")+').getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}})()');
       const actionsBeforeDrag = transport.length;
       // Simulate cursor samples through the production drag IPC, independently of
       // the user's mouse. Check actual window bounds after releasing and regrabbing.
-      const home = win.getBounds();
+      const home = await visible();
       const base = {...home, x:area.x+100, y:area.y+100};
       let flickCursor;
       screen.getCursorScreenPoint = () => flickCursor;
       const phase = name => js('window.lyricsIsland.drag('+JSON.stringify(name)+',{x:20,y:20})');
       async function flick(stepX=32, stepY=0) {
-        win.setBounds(base);
+        if (expanded) win.setBounds(base); else await movePill(base);
         flickCursor={x:base.x+20,y:base.y+20};
         await phase("start");
         for (let i=0;i<3;i++) {
@@ -218,12 +268,12 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
           await phase("move");
         }
         await phase("end");
-        return win.getBounds().x;
+        return (await visible()).x;
       }
       reduced=false;
       const released=await flick();
       await wait(240);
-      const landed=win.getBounds();
+      const landed=await visible();
       assert.ok(landed.x > released+8 && landed.x <= released+91,"fast release should coast briefly");
       assert.ok(Math.abs(landed.y-base.y)<=1 && Math.abs(landed.width-base.width)<=1);
       await flick(); await wait(30); await phase("start");
@@ -241,7 +291,7 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
         await flick(48,expanded?48:0);
         await until(expanded ? 'window.lastDock?.horizontal==="right" && window.lastDock.vertical==="bottom"'
           : 'window.lastDock?.horizontal==="right" && !window.lastDock.vertical');
-        assert.ok(Math.abs(win.getBounds().x-right)<=1,"glide settles at work-area edge");
+        assert.ok(Math.abs((await visible()).x-right)<=1,"glide settles at work-area edge");
         if (expanded) assert.ok(Math.abs(win.getBounds().y-bottom)<=1,"diagonal throw attaches to both edges");
         await js('window.lastDock=null');
         await flick(48,expanded?48:0); await wait(30); await phase("start");
@@ -254,10 +304,12 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
       }
       reduced=true;
       const instant=await flick(); await wait(100);
-      assert.equal(win.getBounds().x,instant,"reduced motion never coasts");
-      win.setBounds({...home,x:area.x+100,y:area.y+100});
-      const start = win.getBounds();
-      let cursor = {x:start.x+grip.x,y:start.y+grip.y};
+      assert.equal((await visible()).x,instant,"reduced motion never coasts");
+      if (expanded) win.setBounds(base); else await movePill(base);
+      const start = await visible();
+      const grip = await readGrip();
+      const local = {x:grip.x+win.getBounds().x-start.x, y:grip.y+win.getBounds().y-start.y};
+      let cursor = {x:start.x+local.x,y:start.y+local.y};
       screen.getCursorScreenPoint = () => cursor;
       win.webContents.sendInputEvent({type:"mouseDown",button:"left",clickCount:1,...grip});
       await wait(100);
@@ -265,13 +317,13 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
       win.webContents.sendInputEvent({type:"mouseMove",modifiers:["leftButtonDown"],x:grip.x+20,y:grip.y});
       await until('dragging');
       await wait(90);
-      assert.ok(Math.abs(win.getBounds().x-start.x-20)<=1,"native pointer gesture moves the window");
+      assert.ok(Math.abs((await visible()).x-start.x-20)<=1,"native pointer gesture moves the window");
       win.webContents.sendInputEvent({type:"mouseUp",button:"left",clickCount:1,...grip});
       await wait(100);
       assert.equal(transport.length,actionsBeforeDrag,"drag must not play/pause or seek");
       // Windows may discard injected pointer capture when the real mouse is
       // elsewhere. Exercise all long-distance moves with the same drag IPC.
-      await js('window.lyricsIsland.drag("start",'+JSON.stringify(grip)+')');
+      await js('window.lyricsIsland.drag("start",'+JSON.stringify(await readGrip())+')');
       const endX=area.x+area.width, endY=area.y+area.height;
       const midX=area.x+Math.floor(area.width/2), midY=area.y+Math.floor(area.height/2);
       for (const [x,y] of [[area.x,midY],[endX-1,midY],[midX,area.y],[midX,endY-1],
@@ -279,17 +331,18 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
         cursor = {x,y};
         // Dragging uses the logical layout size, not a DPI-rounded HWND readback.
         const size=expanded ? customSize : {width:308,height:63};
-        const wantedX=Math.max(area.x,Math.min(x-grip.x,endX-size.width));
-        const wantedY=Math.max(area.y,Math.min(y-grip.y,endY-size.height));
+        const wantedX=Math.max(area.x,Math.min(x-local.x,endX-size.width));
+        const wantedY=Math.max(area.y,Math.min(y-local.y,endY-size.height));
         await js('window.lyricsIsland.drag("move")');
-        const b=win.getBounds();
+        const b=await visible();
         assert.ok(b.x>=area.x && b.y>=area.y && b.x+b.width<=endX+1 && b.y+b.height<=endY+1, JSON.stringify(b));
         assert.ok(Math.abs(b.x-wantedX)<=1 && Math.abs(b.y-wantedY)<=1, JSON.stringify({b,wantedX,wantedY}));
       }
       await js('window.lyricsIsland.drag("end")');
       await wait(100);
-      win.webContents.sendInputEvent({type:"mouseDown",button:"left",clickCount:1,...grip});
-      win.webContents.sendInputEvent({type:"mouseUp",button:"left",clickCount:1,...grip});
+      const clickGrip=await readGrip();
+      win.webContents.sendInputEvent({type:"mouseDown",button:"left",clickCount:1,...clickGrip});
+      win.webContents.sendInputEvent({type:"mouseUp",button:"left",clickCount:1,...clickGrip});
       await wait(130);
       assert.equal(transport.at(-1),expanded?"seek":"pause","ordinary click still activates the target");
       if (expanded) {
@@ -315,8 +368,9 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     const cx = area.x + Math.round((area.width-customSize.width)/2);
     const cy = area.y + Math.round((area.height-customSize.height)/2);
     const checkDock = async (size, expectedViewport, sx, sy, compact = false) => {
-      win.setBounds({...size, x:sx<0?area.x+18:sx>0?area.x+area.width-size.width-18:cx,
-        y:sy<0?area.y+18:sy>0?area.y+area.height-size.height-18:cy});
+      const initial = {...size, x:sx<0?area.x+18:sx>0?area.x+area.width-size.width-18:cx,
+        y:sy<0?area.y+18:sy>0?area.y+area.height-size.height-18:cy};
+      if (compact) await movePill(initial); else win.setBounds(initial);
       nativeMove(); win.emit("moved"); await wait(310);
       const contacts = [sy<0,sx>0,sy>0,sx<0]; // clockwise from top
       const result = await js(`(()=>{try{
@@ -380,15 +434,17 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
       for (const [sx,sy] of [[0,-1],[1,0],[0,1],[-1,0],[-1,-1],[1,-1],[1,1],[-1,1]])
         await checkDock(size,expectedViewport,sx,sy);
     }
-    win.setBounds({...customSize,x:cx,y:cy}); nativeMove(); win.emit("moved");
+    win.setBounds({...customSize,x:cx,y:cy});
+    await js('window.lyricsIsland.resizeExpanded('+JSON.stringify(customSize)+')');
+    nativeMove(); win.emit("moved");
     await until('!island.classList.contains("shaped") && getComputedStyle(island).clipPath==="none"');
-    await js('setExpanded(false)'); await wait(350);
+    await fullTransition(false); await wait(350);
     assert.equal(await js('getComputedStyle(island).clipPath'),"none");
     const smallViewport=await js('[innerWidth,innerHeight]');
     for (const [sx,sy] of [[0,-1],[1,0],[0,1],[-1,0],[-1,-1],[1,-1],[1,1],[-1,1]])
       await checkDock({width:308,height:63},smallViewport,sx,sy,true);
     await js('window.lyricsIsland.saveConfig({compactDisplay:"controls"})');
-    await until('Math.abs(innerWidth-196)<=1 && island.classList.contains("mini")');
+    await until('island.offsetWidth===196 && !island.getAnimations().length');
     const miniViewport = await js('[innerWidth,innerHeight]');
     await pointer("enter"); await wait(280);
     assert.equal(await js('island.offsetWidth'),196,"controls only ignores hover");
@@ -400,19 +456,18 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     await pointer("enter");
     await until('island.classList.contains("trailing") && island.offsetWidth===308');
     assert.ok(Math.abs(await playX()-leftX)<=1, "left docking keeps controls fixed");
-    await js('compact.dispatchEvent(new MouseEvent("dblclick",{bubbles:true}))');
-    await until('island.classList.contains("expanded-mode") && island.offsetHeight>=245');
+    await fullTransition(true);
     await wait(600);
     const saved = JSON.parse(fs.readFileSync(path.join(profile,"config.json"), "utf8"));
     const position = saved.monitorPositions[saved.lastDisplayId];
     assert.ok(Math.abs(position.center - 98) <= 1 && Math.abs(position.top - (area.height - 63)) <= 1,
       "saving while expanded retains the docked mini position: " + JSON.stringify(position));
-    await js('setExpanded(false)');
-    assert.ok(Math.abs(win.getBounds().x-area.x)<=1 && Math.abs(win.getBounds().width-308)<=1);
+    await fullTransition(false);
+    assert.ok(Math.abs((await visible()).x-area.x)<=1);
     assert.equal(await js('island.offsetWidth'),196);
     await js('window.lyricsIsland.saveConfig({compactDisplay:"lyrics"})');
     await until('island.offsetWidth===308');
-    win.setBounds({width:308,height:63,x:cx,y:cy}); nativeMove(); win.emit("moved");
+    await movePill({x:cx,y:cy}); nativeMove(); win.emit("moved");
     await until('!island.classList.contains("shaped") && getComputedStyle(island).clipPath==="none"');
     await js('window.lyricsIsland.saveConfig({liquidGlass:false})');
     await until('!island.classList.contains("liquid-glass") && !liquidGlassInput.checked');

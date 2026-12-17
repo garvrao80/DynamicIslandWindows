@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld("lyricsIsland", {
   adjustTiming: (uri, action) => ipcRenderer.invoke("lyrics:adjust-timing", uri, action),
   localLyrics: (uri, action) => ipcRenderer.invoke("lyrics:local", uri, action),
   view: (name, preview = false) => ipcRenderer.invoke("island:view", name, preview),
-  onMiniAnchor: (callback) => ipcRenderer.on("island:mini-anchor", (_event, anchor) => callback(anchor)),
+  onPillFrame: (callback) => { ipcRenderer.on("island:pill-frame", (_event, frame) => callback(frame)); },
   drag: (phase, grip) => ipcRenderer.invoke("island:drag", phase, grip),
   resizeExpanded: (size) => ipcRenderer.invoke("island:resize-expanded", size),
   onDocked: (callback) => { ipcRenderer.on("island:docked", (_event, edges) => callback(edges)); },

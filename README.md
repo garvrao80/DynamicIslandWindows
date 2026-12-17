@@ -25,6 +25,12 @@ Quit any older copy from the tray, open the download, then play a song in Spotif
 - Optional Liquid Glass theme for both views, with a translucent tint and brighter edges. The original theme is still the default.
 - Windows portable and installer builds
 
+### Smoother transitions on `main`
+
+Hovering reveals the song title and current lyric without moving the playback buttons. Double-click even partway through the hover animation and the full player opens from the pill’s current position. Click **×** to bring the artwork and controls back together in the pill, even when it’s docked in a corner.
+
+These animation fixes are in the [source build](#run-from-source), not the beta.6 downloads.
+
 ### New in beta.6
 
 - **Mini** shows the cover and playback buttons. Hover briefly for **Glance**, which adds the title and current lyric. Move away to shrink the pill again.
@@ -135,8 +141,7 @@ Spotify Web API playback control requires an active Spotify Premium account. If 
 
 A fresh local profile prompts you to play a song in Spotify. Select **Spotify Web API** in Settings to reveal its Client ID and connection controls. On track changes, the island shows the confirmed title immediately, loads its cover, and displays **Finding lyrics…** until the lookup finishes.
 
-- Hover to see the song and current line. Double-click the cover or text to expand the player.
-  - **On `main` since beta.6:** The pill expands and contracts smoothly around the playback buttons. The buttons stay under your pointer and the text no longer shifts as it appears.
+- Hover to see the song and current line. Double-click the cover or text to expand the player. Click **×** to return to the pill without stopping playback.
 - Drag either view from the artwork, title, lyrics, or playback buttons. A click still activates a button or seeks to a timed lyric; dragging it moves the island instead. The progress bar, resize handle, and settings form keep their own gestures.
 - Releasing a fast drag gives either view a short glide. Drag slowly or pause before releasing for precise placement. Grab again to interrupt; Windows reduced motion disables the glide.
 - Enable **Snap to edges** and flick toward an edge to dock from up to 420 Windows display units away. Aim diagonally to attach to a corner. A white glow marks the landing. Ordinary drags keep their 36-unit snap distance.

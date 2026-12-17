@@ -22,12 +22,12 @@
     const x0 = flare*Math.max(t,b)*(1-l), x1 = w-flare*Math.max(t,b)*(1-e);
     const y0 = flare*Math.max(l,e)*(1-t), y1 = h-flare*Math.max(l,e)*(1-b);
     const r = Math.min((y1-y0)/2, 31);
-    // The glass retreats on free sides. Anchor its corner controls to those
-    // same animated edges instead of the (unchanged) native window rectangle.
-    shell.style.setProperty("--notch-top", y0 + "px");
-    shell.style.setProperty("--notch-left", x0 + "px");
-    shell.style.setProperty("--notch-right", (w-x1) + "px");
-    shell.style.setProperty("--notch-bottom", (h-y1) + "px");
+    // Animate the outline, but keep both sets of controls at their own
+    // endpoint insets. Otherwise the artwork changes size during its flight.
+    shell.style.setProperty("--inset-top", Math.max(l,e)*(1-t));
+    shell.style.setProperty("--inset-left", Math.max(t,b)*(1-l));
+    shell.style.setProperty("--inset-right", Math.max(t,b)*(1-e));
+    shell.style.setProperty("--inset-bottom", Math.max(l,e)*(1-b));
     const vertices = [[x0,y0], [x1,y0], [x1,y1], [x0,y1]];
     const parts = vertices.map(([x,y], i) => {
       const prev = (i+3)%4, a = weights[prev], z = weights[i];

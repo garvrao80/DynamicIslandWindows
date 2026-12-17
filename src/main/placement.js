@@ -65,4 +65,13 @@ function planView(from, area, size, pin, preferred) {
   };
 }
 
-module.exports = { compactSize, miniSize, hoverFrame, planView, contain, remember, restore, snap, snapProgress };
+// Keep the full-size drawing surface under the pill. Anchor a transient
+// Glance to its Mini so hovering never changes the origin of the surface.
+function playerFrame(pill, area, size, pin) {
+  const base = pin ? planView(pill, area, miniSize, pin).bounds : pill;
+  const bounds = planView(base, area, size).bounds;
+  const region = { ...pill, x: pill.x - bounds.x, y: pill.y - bounds.y };
+  return { bounds, region };
+}
+
+module.exports = { compactSize, miniSize, hoverFrame, playerFrame, planView, contain, remember, restore, snap, snapProgress };

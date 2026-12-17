@@ -1,5 +1,5 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, screen, shell, globalShortcut, dialog, systemPreferences } = require("electron");
-const { compactSize, miniSize, hoverFrame, planView, contain, remember, restore, snap, snapProgress } = require("./placement");
+const { compactSize, miniSize, hoverFrame, playerFrame, planView, contain, remember, restore, snap, snapProgress } = require("./placement");
 const { prepareLights } = require("./edgeLight");
 const findCover = require("./artwork").createCoverLookup();
 const { sample, releaseGlide, throwTarget } = require("./momentum");
@@ -296,30 +296,41 @@ function targetBounds(anchorBounds = null, destination = null) {
   return restore(size, display.workArea, anchorBounds ? remember(anchorBounds, display.workArea) : saved);
 }
 
-// Keep the same Windows surface for Mini and Glance. Resizing and moving a
-// transparent HWND on hover can show the previous frame at the new origin.
-// Dragging, snapping and persistence always operate on the visible rectangle.
-let miniRegion = null;
+// All three views use one native surface. Windows only accepts clicks inside
+// the visible region; dragging and persistence still use the pill's bounds.
+let pillRegion = null;
 function visibleBounds() {
   const actual = mainWindow.getBounds();
-  return miniRegion ? { ...miniSize, x: actual.x + miniRegion.x, y: actual.y } : actual;
+  return pillRegion ? { ...pillRegion, x: actual.x + pillRegion.x, y: actual.y + pillRegion.y } : actual;
 }
 
-function placeIsland(bounds, hoverOnly = false) {
-  const adaptive = windowView === "mini" && config.compactDisplay === "adaptive";
-  const frame = adaptive ? hoverFrame(bounds, screen.getDisplayMatching(bounds).workArea) : null;
+function sendPillFrame() {
+  if (!pillRegion) return;
+  const pill = visibleBounds();
+  const offset = windowView === "mini" ? hoverFrame(pill, screen.getDisplayMatching(pill).workArea).region.x : 0;
+  mainWindow.webContents.send("island:pill-frame", {
+    x: pillRegion.x - offset, y: pillRegion.y, anchor: offset ? 1 : 0
+  });
+}
+
+function placeIsland(bounds, switching = false) {
+  const area = screen.getDisplayMatching(bounds).workArea;
+  const frame = windowView === "expanded" ? null : playerFrame(bounds, area, expandedSize, glancePin);
   const region = frame?.region ?? null;
   const native = frame?.bounds ?? bounds;
-  // A pure hover only changes the input region; never nudge the native
-  // rectangle through another fractional-DPI conversion.
-  const current = hoverOnly && mainWindow.getBounds();
-  if (!current || ["x","y","width","height"].some(k => Math.abs(current[k] - native[k]) > 1)) {
+  const current = mainWindow.getBounds();
+  // Keep the exact physical origin across a view change, even after dragging
+  // or resizing the full player at fractional Windows display scaling.
+  if (switching && region) {
+    region.x = bounds.x - current.x;
+    region.y = bounds.y - current.y;
+  } else if (!switching && ["x","y","width","height"].some(k => current[k] !== native[k])) {
     mainWindow.setBounds(native, false);
   }
-  if (region?.x !== miniRegion?.x) {
-    miniRegion = region;
+  if (["x","y","width","height"].some(k => region?.[k] !== pillRegion?.[k])) {
+    pillRegion = region;
     mainWindow.setShape(region ? [region] : []);
-    if (region) mainWindow.webContents.send("island:mini-anchor", region.x ? 1 : 0);
+    sendPillFrame();
   }
 }
 
@@ -489,7 +500,7 @@ function createWindow() {
       placeIsland(rest);
     }
     lastContact = "";
-    if (miniRegion) mainWindow.webContents.send("island:mini-anchor", miniRegion.x ? 1 : 0);
+    sendPillFrame();
     syncContact(visibleBounds());
   });
   mainWindow.once("ready-to-show", () => mainWindow.show());
@@ -881,7 +892,6 @@ ipcMain.handle("config:save", (event, nextConfig) => {
   const enteringDemo = !config.demoMode && update.demoMode === true;
   const switchingSource = update.windowsMedia !== undefined && update.windowsMedia !== config.windowsMedia;
   config = writeConfig({ ...config, ...update });
-  if (windowView === "mini" && update.compactDisplay !== undefined) placeIsland(visibleBounds(), true);
   if (!config.snapEdges) { cancelSnap(); syncContact(null); }
   if (leavingDemo || enteringDemo || switchingSource) {
     closeWindowsMedia();
@@ -1090,8 +1100,7 @@ function restingBounds(from, area) {
   return planView(from, area, viewSize(restingView()), atSide ? null : glancePin).bounds;
 }
 
-// Renderer reserves the larger viewport before growing the glass and releases
-// it only after shrinking. Preview never moves the window or accepts coordinates.
+// Reveal the existing surface before growing and clip it after shrinking.
 ipcMain.handle("island:view", (event, name, preview) => {
   assertTrustedRenderer(event);
   if (!["mini", "glance", "expanded"].includes(name) || typeof preview !== "boolean") {
@@ -1109,7 +1118,8 @@ ipcMain.handle("island:view", (event, name, preview) => {
   if (transient) {
     pin = glancePin || (hoverFrame(from, area).region.x ? "right" : "left");
   }
-  const preferred = name === restingView() ? restingBounds(from, area) : null;
+  const surface = mainWindow.getBounds();
+  const preferred = name === "expanded" ? surface : name === restingView() ? restingBounds(from, area) : null;
   const { bounds, anchorX, anchorY } = planView(from, area, viewSize(name), pin, preferred);
   if (!preview && name !== windowView) {
     if (!hover) cancelSnap();
@@ -1117,11 +1127,12 @@ ipcMain.handle("island:view", (event, name, preview) => {
       ? { full: bounds, rest: restingBounds(from, area), view: restingView() } : null;
     windowView = name;
     glancePin = transient ? pin : null;
-    placeIsland(bounds, hover);
+    placeIsland(bounds, true);
     syncContact(bounds);
     schedulePreferenceSave();
   }
-  return { anchorX, anchorY, trailing: pin === "left" };
+  return { anchorX, anchorY, trailing: pin === "left",
+    x: bounds.x - surface.x, y: bounds.y - surface.y, width: bounds.width, height: bounds.height };
 });
 
 ipcMain.handle("island:drag", (event, phase, grip) => {
@@ -1134,8 +1145,10 @@ ipcMain.handle("island:drag", (event, phase, grip) => {
     cancelSnap();
     const samples = [];
     sample(samples, bounds, performance.now());
-    dragSession = { samples, displayId: screen.getDisplayMatching(bounds).id, grip: { x: clamp(Math.round(grip.x) - (miniRegion?.x ?? 0), 0, bounds.width),
-      y: clamp(Math.round(grip.y), 0, bounds.height) }, start: point, moved: false };
+    dragSession = { samples, displayId: screen.getDisplayMatching(bounds).id, grip: {
+      x: clamp(Math.round(grip.x) - (pillRegion?.x ?? 0), 0, bounds.width),
+      y: clamp(Math.round(grip.y) - (pillRegion?.y ?? 0), 0, bounds.height)
+    }, start: point, moved: false };
     return;
   }
   if (!dragSession || !["move", "end"].includes(phase)) return;
@@ -1177,7 +1190,7 @@ ipcMain.handle("island:resize-expanded", (event, requestedSize) => {
   }
 
   const current = mainWindow.getBounds();
-  if (current.width < expandedMinSize.width || current.height < expandedMinSize.height) {
+  if (windowView !== "expanded" || current.width < expandedMinSize.width || current.height < expandedMinSize.height) {
     throw new Error("The island can only be resized while expanded.");
   }
   const display = screen.getDisplayMatching(current);

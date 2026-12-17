@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises"), path = require("node:path"), os = require("node:os");
-const { snap, snapProgress, contain, restore, remember, compactSize, miniSize, hoverFrame, planView } = require("./placement");
+const { snap, snapProgress, contain, restore, remember, compactSize, miniSize, hoverFrame, playerFrame, planView } = require("./placement");
 const { loadFile, readOverride, storeOverride, removeOverride } = require("./localLyrics");
 
 test("adaptive hover reserves a stable viewport with only the visible mini accepting clicks", () => {
@@ -12,6 +12,25 @@ test("adaptive hover reserves a stable viewport with only the visible mini accep
     assert.deepEqual(contain(bounds, area), bounds);
     assert.deepEqual({ ...region, x:bounds.x+region.x, y:bounds.y+region.y }, mini);
     assert.deepEqual(planView(mini, area, compactSize, region.x ? "right" : "left").bounds, bounds);
+  }
+});
+
+test("Mini, Glance and the full player share a contained surface even at a corner", () => {
+  const area = {x:-1440,y:40,width:1440,height:900};
+  for (const size of [{width:500,height:246},{width:563,height:269},{width:604,height:282}]) {
+    for (const dx of [0, 17, 113, 114, 620, area.width-miniSize.width]) {
+      for (const dy of [0, 21, area.height-miniSize.height]) {
+        const mini = {...miniSize, x:area.x+dx, y:area.y+dy};
+        const hover = hoverFrame(mini,area);
+        const first = playerFrame(mini,area,size);
+        const second = playerFrame(hover.bounds,area,size,hover.region.x ? "right" : "left");
+        assert.deepEqual(first.bounds,second.bounds);
+        assert.deepEqual(contain(first.bounds,area),first.bounds);
+        for (const {bounds,region} of [first,second]) {
+          assert.deepEqual(contain(region,{...bounds,x:0,y:0}),region);
+        }
+      }
+    }
   }
 });
 

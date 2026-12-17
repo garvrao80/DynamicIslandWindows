@@ -1,13 +1,20 @@
-// Mini and Glance share one viewport. Only the full player needs a resize.
+// All views share one viewport; only the visible surface changes size.
 function createIslandViews(shell, compact, motion, bridge) {
   const panel = shell.querySelector(".expanded");
-  const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
   let policy, target = "mini", nativeView = "mini", sequence = 0;
   let inside = false, pressed = false, timer;
   let flights = [];
   let held = [];
   const rest = () => policy === "lyrics" ? "glance" : "mini";
-  bridge.onMiniAnchor(anchor => shell.style.setProperty("--ax", anchor));
+  let pillAnchor = 0;
+  bridge.onPillFrame(({x, y, anchor}) => {
+    shell.style.setProperty("--pill-x", x + "px");
+    shell.style.setProperty("--pill-y", y + "px");
+    pillAnchor = anchor;
+    if (target === "mini" && !shell.classList.contains("morphing")) {
+      shell.style.setProperty("--ax", anchor);
+    }
+  });
 
   function hover(delay = inside ? 150 : 400) {
     clearTimeout(timer);
@@ -16,31 +23,55 @@ function createIslandViews(shell, compact, motion, bridge) {
     if (target !== next) timer = setTimeout(() => change(next), delay);
   }
 
-  // Match the two real elements rather than scaling a bitmap of the player.
-  // The expanded panel has viewport dimensions even while the shell is small.
-  function fly(opening, duration, anchor, source) {
-    const parent = panel.getBoundingClientRect();
-    const small = compact.getBoundingClientRect();
-    const destinations = [panel.querySelector(".expanded-art"), panel.querySelector(".expanded-controls")];
-    flights = destinations.map((element, i) => {
-      const r = element.getBoundingClientRect();
-      const s = source[i];
-      const x = opening ? s.x : (innerWidth - small.width) * anchor.anchorX + s.x - small.x;
-      const y = opening ? s.y : (innerHeight - small.height) * anchor.anchorY + s.y - small.y;
-      const dx = x + s.width/2 - (r.x - parent.x + 1 + r.width/2);
-      const dy = y + s.height/2 - (r.y - parent.y + 1 + r.height/2);
-      const start = { transform: "translate(" + dx + "px," + dy + "px) scale(" + s.width/r.width + ")" };
-      const end = { transform: "none" };
-      return element.animate(opening ? [start,end] : [end,start], {
-        duration, easing: "cubic-bezier(.2,.82,.24,1)"
-      });
+  // Measure the live pill: a double-click can land halfway through hover.
+  // The same pivot and timing drive the outline, artwork and transport.
+  function morph(opening, duration, plan) {
+    const small = opening ? shell.getBoundingClientRect() : plan;
+    const compactParts = [compact.querySelector(".art"), compact.querySelector(".controls")];
+    const largeParts = [panel.querySelector(".expanded-art"), panel.querySelector(".expanded-controls")];
+    const measure = nodes => nodes.map(node => node.getBoundingClientRect());
+    const from = measure(opening ? compactParts : largeParts);
+    const pivot = (offset, span) => span > 0 ? Math.max(0, Math.min(1, offset / span)) : 0;
+    shell.style.setProperty("--ax", pivot(small.x, innerWidth - small.width));
+    shell.style.setProperty("--ay", pivot(small.y, innerHeight - small.height));
+    shell.style.setProperty("--small-width", (shell.classList.contains("trailing") && opening
+      ? compact.offsetWidth : small.width - 2) + "px");
+    shell.classList.add("morphing");
+    if (!opening) shell.classList.remove("trailing", "settings-open");
+    shell.classList.toggle("mini", !opening && target === "mini");
+    shell.classList.toggle("expanded-mode", opening);
+    if (motion.matches) return;
+    const to = measure(opening ? largeParts : compactParts);
+    const easing = getComputedStyle(shell).getPropertyValue("--morph-ease").trim();
+    function animate(node, frames, time = duration, delay = 0) {
+      const animation = node.animate(opening ? frames : frames.slice().reverse(),
+        { duration: time, delay, easing, fill: "both" });
+      flights.push(animation);
+    }
+    const smallBox = { width: small.width + "px", height: small.height + "px" };
+    const fullBox = { width: innerWidth + "px", height: innerHeight + "px" };
+    if (!shell.classList.contains("shaped")) {
+      smallBox.borderRadius = "32px";
+      fullBox.borderRadius = "clamp(24px, 5vw, 31px)";
+    }
+    animate(shell, [smallBox, fullBox]);
+    largeParts.forEach((node, i) => {
+      const s = opening ? from[i] : to[i], r = opening ? to[i] : from[i];
+      if (!s.width || !r.width) return;
+      const dx = s.x + s.width/2 - r.x - r.width/2;
+      const dy = s.y + s.height/2 - r.y - r.height/2;
+      animate(node, [
+        { transform: "translate(" + dx + "px," + dy + "px) scale(" + s.width/r.width + ")" },
+        { transform: "none" }
+      ]);
     });
-    // Keep the moving artwork visible. Fade the rest of the player only
-    // after it has room to appear, and clear it first on the return trip.
+    const handoff = 85;
+    const delay = opening ? 0 : duration - handoff;
+    const fade = [{opacity:0}, {opacity:1}];
+    animate(compact, fade.slice().reverse(), handoff, delay);
+    animate(panel, fade, handoff, delay);
     for (const node of panel.querySelectorAll(".expanded-meta,.progress,.status,.lyric-panel,.close-button,.resize-handle")) {
-      flights.push(node.animate(opening ? [{opacity:0},{opacity:1}] : [{opacity:1},{opacity:0}], {
-        delay: opening ? 110 : 0, duration: opening ? 190 : 100, fill: "both"
-      }));
+      animate(node, fade, opening ? 175 : 95, opening ? 130 : 0);
     }
   }
 
@@ -64,7 +95,7 @@ function createIslandViews(shell, compact, motion, bridge) {
     }
     const before = shell.getBoundingClientRect();
     // Keep the existing pivot when reversing a partially completed transition.
-    if (!opening && next !== nativeView) {
+    if (!full && next !== nativeView) {
       shell.style.setProperty("--ax", plan.anchorX);
       shell.style.setProperty("--ay", plan.anchorY);
     }
@@ -79,32 +110,19 @@ function createIslandViews(shell, compact, motion, bridge) {
       if (result) nativeView = next;
       if (id !== sequence) return;
       if (!result) { target = previous; hover(100); return; }
-      if (opening) {
-        // Switch pivots together with the native resize, never before it.
-        shell.style.setProperty("--ax", result.anchorX);
-        shell.style.setProperty("--ay", result.anchorY);
-        await frame();
-        await frame();
-        if (id !== sequence) return;
-      }
     }
 
     for (const animation of flights) animation.cancel();
     flights = [];
     shell.style.setProperty("--morph-time", duration + "ms");
     if (full) {
-      shell.classList.add("morphing");
-      shell.classList.toggle("mini-target", opening ? previous === "mini" : next === "mini");
-      if (!opening) shell.classList.remove("trailing", "settings-open");
+      morph(opening, duration, plan);
+    } else {
+      shell.classList.toggle("mini", next === "mini");
     }
-    const parts = [compact.querySelector(".art"), compact.querySelector(".controls")];
-    const start = full && parts.map(node => node.getBoundingClientRect());
-    shell.classList.toggle("mini", next === "mini");
-    shell.classList.toggle("expanded-mode", opening);
     panel.inert = !opening;
     compact.inert = opening;
-    if (full && !motion.matches && start[1].width) fly(opening, duration, plan, start);
-    const animations = [shell, compact, panel].flatMap(node => node.getAnimations()).concat(flights);
+    const animations = full ? flights : shell.getAnimations();
     await Promise.allSettled(animations.map(a => a.finished));
     if (id !== sequence) return;
     if (!growing && nativeView !== next) {
@@ -121,7 +139,11 @@ function createIslandViews(shell, compact, motion, bridge) {
     }
     for (const animation of flights) animation.cancel();
     flights = [];
-    shell.classList.remove("mini-target", "morphing");
+    if (full && !opening) {
+      shell.style.setProperty("--ax", next === "mini" ? pillAnchor : 0);
+      shell.style.setProperty("--ay", 0);
+    }
+    shell.classList.remove("morphing");
     if (next !== "glance") shell.classList.remove("trailing");
   }
 

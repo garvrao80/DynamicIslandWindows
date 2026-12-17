@@ -83,11 +83,13 @@ const glassLens = (() => {
       },
       draw(x, y) {
         const w = shell.offsetWidth, h = shell.offsetHeight;
-        const scale = Math.min(devicePixelRatio, 2, 1600/w, 960/h);
-        // Keep one WebGL backing buffer during hover. The shader still uses
-        // the visible CSS size for the bevel and the lens highlights.
-        const bufferWidth = h === 63 ? Math.max(w, 308) : w;
-        const width = Math.round(bufferWidth*scale), height = Math.round(h*scale);
+        // Allocate once per transition, not once per frame. The shader still
+        // computes the bevel and highlights from the visible glass size.
+        const morph = shell.classList.contains("morphing");
+        const bufferWidth = morph ? innerWidth : h === 63 ? Math.max(w, 308) : w;
+        const bufferHeight = morph ? innerHeight : h;
+        const scale = Math.min(devicePixelRatio, 2, 1600/bufferWidth, 960/bufferHeight);
+        const width = Math.round(bufferWidth*scale), height = Math.round(bufferHeight*scale);
         if (canvas.width !== width) canvas.width = width;
         if (canvas.height !== height) canvas.height = height;
         gl.viewport(0, 0, width, height);

@@ -39,7 +39,7 @@ input {
   --ay: 0;
   --mini-width: 196px;
   --morph-time: 320ms;
-  --morph-ease: cubic-bezier(.2,.82,.24,1);
+  --morph-ease: cubic-bezier(.34, 0, .16, 1);
   cursor: grab;
   width: 308px;
   height: 63px;
@@ -72,9 +72,21 @@ input {
 .island.mini { width: var(--mini-width); }
 .island:not(.expanded-mode, .morphing) {
   container-type: inline-size;
-  --morph-ease: cubic-bezier(.34, 0, .16, 1);
+  left: calc(var(--pill-x, 0px) + 308px * var(--ax));
+  top: var(--pill-y, 0px);
 }
-.island.mini-target .compact { width: calc(var(--mini-width) - 2px); }
+.island.morphing {
+  transition: none;
+  pointer-events: none;
+}
+.island.morphing * { pointer-events: none !important; }
+/* Hold both layouts at their endpoints while the glass moves between them. */
+.island.morphing .compact {
+  width: var(--small-width);
+  left: calc((100% - var(--small-width)) * var(--ax));
+  top: calc((100% - 61px) * var(--ay));
+  translate: none;
+}
 .island.is-resizing, .island.initializing { transition: none; }
 .island.is-dragging, .island.is-dragging * { cursor: grabbing !important; }
 .settings-popover { cursor: default; }
@@ -151,14 +163,22 @@ input {
   -webkit-app-region: no-drag;
 }
 
-.shaped:not(.expanded-mode) .compact {
+.shaped :is(.compact, .expanded) {
+  --flare: 16px;
+  --notch-top: calc(var(--flare) * var(--inset-top));
+  --notch-right: calc(var(--flare) * var(--inset-right));
+  --notch-bottom: calc(var(--flare) * var(--inset-bottom));
+  --notch-left: calc(var(--flare) * var(--inset-left));
+}
+.shaped .compact {
+  --flare: 7px;
   /* Keep a gutter INSIDE the glass, including where side docking reduces
      the height. A fixed 44px cover otherwise crowds the two curved edges. */
   grid-template-rows: minmax(0, 1fr);
   padding: calc(6px + var(--notch-top)) calc(10px + var(--notch-right))
            calc(6px + var(--notch-bottom)) calc(10px + var(--notch-left));
 }
-.shaped:not(.expanded-mode) .art {
+.shaped .art {
   width: auto;
   height: min(44px, 100%);
   aspect-ratio: 1;
@@ -386,15 +406,6 @@ button:active {
   pointer-events: auto;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .morphing .compact, .morphing .expanded {
-    transition: opacity 100ms ease 195ms;
-  }
-  .morphing.expanded-mode .compact, .morphing.expanded-mode .expanded {
-    transition: opacity 70ms ease;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .island, .island .expanded, .island .compact { transition: none; }
 }
@@ -429,37 +440,37 @@ button:active {
   height: 17px;
 }
 
-.expanded-mode.shaped :is(.close-button, .resize-handle) {
+.shaped :is(.close-button, .resize-handle) {
   right: calc(16px + var(--notch-right));
 }
-.expanded-mode.shaped .close-button {
+.shaped .close-button {
   top: calc(16px + var(--notch-top));
 }
-.expanded-mode.shaped .resize-handle {
+.shaped .resize-handle {
   bottom: calc(16px + var(--notch-bottom));
 }
 
 /* Lay out both columns inside the same animated body as the corner buttons.
    Reserve height for two title lines, the artist, controls, progress and status
    before sizing the square artwork. Docking never changes native bounds. */
-.expanded-mode.shaped .expanded {
+.shaped .expanded {
   --pad: clamp(12px, 3vw, 18px);
   padding: calc(var(--pad) + var(--notch-top)) calc(var(--pad) + var(--notch-right))
            calc(var(--pad) + var(--notch-bottom)) calc(var(--pad) + var(--notch-left));
 }
-.expanded-mode.shaped .expanded-grid {
+.shaped .expanded-grid {
   container-type: size;
   grid-template-rows: minmax(0, 1fr);
 }
-.expanded-mode.shaped .now-playing {
+.shaped .now-playing {
   --cover-size: min(20vw, max(0px, calc(100cqh - 134px)), 126px);
   grid-template-rows: var(--cover-size) minmax(42px, auto) 40px 18px 16px;
 }
-.expanded-mode.shaped .expanded-art {
+.shaped .expanded-art {
   width: var(--cover-size);
   height: var(--cover-size);
 }
-.expanded-mode.shaped .lyrics-window { max-height: 100cqh; }
+.shaped .lyrics-window { max-height: 100cqh; }
 
 .resize-handle:hover,
 .resize-handle.resizing {
