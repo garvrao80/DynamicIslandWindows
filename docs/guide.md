@@ -1,0 +1,104 @@
+# Using Lyrics Island
+
+[Download for Windows](../README.md#download-for-windows) · [Player controls](#player-controls) · [Spotify Connect](#spotify-connect) · [Troubleshooting](#troubleshooting) · [Build for Windows](#build-for-windows)
+
+## First play
+
+1. If an older copy is running, choose **Quit** from the Lyrics Island tray menu. Open the installer or the portable executable.
+2. Play a track in Spotify desktop on the same PC. A new profile uses **Spotify on this PC** automatically. To switch an existing profile, double-click the cover and choose **Settings → Spotify on this PC → Save**.
+3. Hover over the island to see the current line. Double-click the cover or title to expand. Open the gear and select **Liquid glass → Save** to match the screenshots.
+
+No Spotify account handy? Right-click the tray icon and select **Demo mode** to try the interface. Turn it off to return to live playback.
+
+## Player controls
+
+| Mini | Glance |
+| :---: | :---: |
+| <img src="images/mini.png" width="196" alt="Album cover with previous, pause and next buttons"> | <img src="images/glance.png" width="308" alt="The same controls with the title and current lyric"> |
+| Click to control playback. | Hover for the title and lyric. |
+
+![Full player showing the live lyric, track information, playback controls and progress bar](images/player.png)
+
+- **Browse and seek.** Scroll through the lyrics, then click a timed line or the progress bar to jump there if your playback source supports seeking. When playing, the current line returns after about two seconds of inactivity. Choose **Back to live** to return immediately, even while paused.
+- **Resize and collapse.** Drag the bottom-right handle to resize the full player. Click **×** to collapse without pausing. The island remembers its position and expanded size.
+- **Drag and dock.** Drag the cover, text or a playback button to move the island. Release slowly for precision, or flick for a glide. With **Snap to edges** on, release near an edge or flick toward a corner to dock. Pull away to undock. Move your pointer onto another display to switch monitors, or use the tray’s **Move to monitor** menu.
+- **Adjust the timing.** In Settings, **Lyrics early** delays this song’s lyrics by 250 ms. **Lyrics late** advances them by 250 ms. Each click saves automatically. **Reset** clears the song correction. The global offset still applies to every song.
+- **Import lyrics.** While a track plays, select **Settings → Import .lrc for song** and choose a UTF-8 file with timestamps. The app saves a local copy for that track and playback source. Choose **Use automatic lyrics** to remove it and return to LRCLIB.
+
+### Appearance and shortcuts
+
+**Compact display** defaults to **Adaptive**. Choose **Always show lyrics** to keep Glance visible, or **Controls only** for Mini. The original theme is the default. **Liquid glass** picks up colors from the cover without capturing your desktop. Adjust opacity without dimming the lyrics. The theme respects Windows reduced motion and uses a translucent fallback without WebGL.
+
+Enable **Start with Windows** or choose a global show/hide shortcut in Settings and save. If another app uses that combination, choose another. You can always show or hide the island from its tray menu.
+
+## Spotify Connect
+
+For playback on another device, configure the optional Spotify Web API source.
+
+1. Open the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), sign in, and create an application.
+2. In the application settings, open **Redirect URIs** and add this exact URI:
+
+   ```text
+   http://127.0.0.1:43817/callback
+   ```
+
+3. Start Lyrics Island and double-click the compact pill to expand it.
+4. Open Settings, select **Spotify Web API**, paste the application's **Client ID** (never the Client Secret), and click **Connect**.
+5. Complete Spotify sign-in in the browser.
+6. Start playback on an active Spotify device.
+
+Each Web API user needs their own Spotify Developer application. Spotify requires the owner of a development-mode app to have Premium; development-mode apps are intended for personal use or small tests, and additional users need to be allowlisted. Playback control also requires Premium. See [Spotify's current quota-mode requirements](https://developer.spotify.com/documentation/web-api/concepts/quota-modes).
+
+## Data and privacy
+
+Local playback uses Windows media sessions to read track information, available artwork and playback position. Lyrics Island sends track metadata to [LRCLIB](https://lrclib.net/) for lyrics. If local playback omits artwork, it looks up the track, artist and album in Apple’s iTunes catalog. No Spotify token is sent to Apple.
+
+The Client ID and OAuth tokens are stored locally in Electron's user-data directory. They are not sent to this repository or to a project-owned server. The optional Spotify sign-in uses OAuth with PKCE.
+
+The bundled renderer is protected by a Content Security Policy, cannot navigate to other pages or open popups, and can only request allowlisted settings and playback actions from the main process.
+
+## Troubleshooting
+
+### No track appears
+
+Check that **Demo mode** is off and Spotify is playing on this PC, not a phone or speaker. Check the playback source in Settings. For **Spotify Web API**, connect the same account that is playing on an active device.
+
+### No lyrics or a line that does not move
+
+LRCLIB’s catalog differs from Spotify’s. The island tries several title and artist matches and prefers timed lyrics with a similar duration. A plain-text result cannot follow playback. The status line identifies the source. Try another track or import a timestamped file.
+
+The island retries missing lyrics and respects provider cooldowns. Successful results are cached locally for up to 90 days (50 recent tracks). If every track is stuck after an upgrade, quit from the tray and reopen the new build. If Windows timing is unavailable, the desktop session may not be supplying a playback position.
+
+### Spotify API quota or rate limit
+
+Spotify may temporarily return a quota or rate-limit response. Lyrics Island pauses requests and retries after the server-provided cooldown. Wait for Spotify to reset the limit; development-mode apps on the same developer account share a quota.
+
+### The app does not start
+
+Check for a running copy in the tray. Quit it before opening another build. If running from source, repeat the [source setup](../README.md#run-from-source) from the project directory.
+
+## Build for Windows
+
+Create an unpacked portable application directory:
+
+```powershell
+npm run pack
+```
+
+The executable is written to:
+
+```text
+release/Lyrics Island-win32-x64/Lyrics Island.exe
+```
+
+Create NSIS installer and portable artifacts:
+
+```powershell
+npm run dist
+```
+
+Build output is written to `release/`. If electron-builder cannot unpack its signing helper on your machine, enable Windows Developer Mode or use an elevated terminal. `npm run pack` is sufficient for local testing.
+
+The Windows build workflow runs tests and produces installer and portable build artifacts on GitHub Actions. These artifacts are unsigned test builds; they are not automatically published as a GitHub Release.
+
+For tests and a map of the source code, see [Contributing](../CONTRIBUTING.md).
