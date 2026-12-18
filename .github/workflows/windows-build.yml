@@ -24,6 +24,8 @@ jobs:
       - run: npm audit --audit-level=high
       - name: Build installer and portable executable
         run: npx electron-builder --win nsis portable --config.win.signExecutable=false --publish never
+      - name: Verify installer checksum and update artifacts
+        run: node scripts/verify-release.cjs
       - name: Install and launch the packaged app on the fresh Windows runner
         shell: pwsh
         run: ./.github/scripts/test-installer.ps1
@@ -33,4 +35,7 @@ jobs:
           path: |
             release/LyricsIsland-Setup-*.exe
             release/LyricsIsland-Portable-*.exe
+            release/LyricsIsland-Setup-*.exe.blockmap
+            release/beta.yml
+            release/latest.yml
           if-no-files-found: error

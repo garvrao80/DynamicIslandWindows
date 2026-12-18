@@ -33,6 +33,13 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
   };
   try {
     await until('currentState?.playback?.uri === "A"');
+    await until('!welcomePanel.hidden && island.classList.contains("expanded-mode") && !island.classList.contains("morphing")');
+    assert.ok(await js('welcomePanel.scrollHeight <= welcomePanel.clientHeight && island.classList.contains("liquid-glass")'));
+    assert.equal(await js('document.getElementById("welcomeDone").textContent'), "Show lyrics");
+    assert.ok(await js('window.lyricsIsland.resizeExpanded({width:604,height:282})'), "welcome has a matching native expanded view");
+    assert.equal((await js('window.lyricsIsland.getState()')).welcome, undefined);
+    await js('document.getElementById("welcomeDone").click(); document.getElementById("collapse").click()');
+    await until('welcomePanel.hidden && island.classList.contains("mini") && !island.classList.contains("morphing")');
     await until('art.style.backgroundImage.includes("data:image/") && expandedArt.style.backgroundImage === art.style.backgroundImage');
     assert.ok(await js(`(() => {
       const pixels = new Uint8ClampedArray(16*16*4);
@@ -159,7 +166,7 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     await fullTransition(false);
     assert.deepEqual(await visible(),originalPill,"an interrupted hover returns to Mini");
     await fullTransition(true);
-    assert.equal(await js('island.classList.contains("liquid-glass")'), false, "original theme is the default");
+    assert.equal(await js('island.classList.contains("liquid-glass")'), true, "new profiles default to glass");
     if (audioEnabled) {
       await checkSpectrum("stereoSpectrum");
       await js('settingsToggle.click(); visualizerInput.click(); settings.requestSubmit()');

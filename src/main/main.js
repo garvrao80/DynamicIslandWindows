@@ -8,6 +8,7 @@ const { loadFile, storeOverride, readOverride, removeOverride } = require("./loc
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { readConfig, writeConfig } = require("./config");
+const { createUpdates } = require("./updates");
 const { fetchLyrics } = require("./lyrics");
 const { getWindowsPlayback, requestWindowsMedia, closeWindowsMedia } = require("./windowsMedia");
 const { readLyricsCache, writeLyricsCache } = require("./lyricsCache");
@@ -28,6 +29,7 @@ const rendererPath = path.resolve(__dirname, "../renderer/index.html");
 const trustedRendererUrl = pathToFileURL(rendererPath).href;
 
 let mainWindow;
+let initialLoad;
 let spotifyProcess = 0;
 const syncSpectrum = createVisualizer((...args) => utilityProcess.fork(...args), levels => {
   if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
@@ -46,6 +48,7 @@ function updateSpectrum() {
   syncSpectrum(active ? spotifyProcess : 0);
 }
 let tray;
+let updates;
 let config;
 let timer;
 let windowView = "mini";
@@ -517,7 +520,7 @@ function createWindow() {
     if (navigationUrl !== trustedRendererUrl) event.preventDefault();
   });
   mainWindow.webContents.on("will-attach-webview", (event) => event.preventDefault());
-  mainWindow.loadFile(rendererPath);
+  initialLoad = mainWindow.loadFile(rendererPath);
   setWindowBounds(false);
   mainWindow.webContents.on("did-finish-load", () => {
     if (windowView !== restingView()) {
@@ -567,9 +570,52 @@ function bindShortcut(next) {
   return true;
 }
 
+function setupUpdates() {
+  const current = app.getVersion();
+  const portable = Boolean(process.env.PORTABLE_EXECUTABLE_FILE);
+  const getUpdater = () => require("electron-updater").autoUpdater;
+  return createUpdates({
+    current, portable, getUpdater, onChange: updateTray,
+    enabled: () => config.checkUpdates,
+    notify: release => {
+      const { Notification } = require("electron");
+      if (!Notification.isSupported()) return;
+      const notice = new Notification({
+        title: "Lyrics Island " + release.version,
+        body: release.ready ? "Update ready. Click to review and restart." : "A new version is available. Click to review the download.",
+        icon: createIcon()
+      });
+      notice.on("click", () => updates.run());
+      notice.show();
+    },
+    async prompt(release, failed) {
+      const title = "Lyrics Island " + current;
+      if (!release) {
+        await dialog.showMessageBox({ title, type: failed ? "warning" : "info",
+          message: failed ? "Could not check for updates. Try again later." : "You're up to date." });
+        return;
+      }
+      const { response } = await dialog.showMessageBox({
+        title, type: "info", message: "Lyrics Island " + release.version + " is available",
+        detail: release.ready ? "The update is downloaded. Restart Lyrics Island to finish installing." :
+          portable ? "Download the portable app in your browser. Quit Lyrics Island before replacing your old copy." :
+          "Download the installer in your browser. Quit Lyrics Island and run the installer to upgrade.",
+        buttons: [release.ready ? "Restart and install" : "Download", "Later"], cancelId: 1
+      });
+      if (response !== 0) return;
+      if (release.ready) getUpdater().quitAndInstall(false, true);
+      else await shell.openExternal(release.url);
+    }
+  });
+}
+
 function createTray() {
   tray = new Tray(createIcon());
-  tray.setToolTip("Lyrics Island");
+  tray.setToolTip("Lyrics Island " + app.getVersion());
+  if (app.isPackaged && process.platform === "win32") {
+    updates = setupUpdates();
+    updates.schedule();
+  }
   updateTray();
 }
 
@@ -602,6 +648,15 @@ function updateTray() {
         }
       },
       { type: "separator" },
+      { label: "Lyrics Island " + app.getVersion(), enabled: false },
+      ...(updates ? [
+        { label: updates.label(), click: () => updates.run() },
+        { label: "Check automatically", type: "checkbox", checked: config.checkUpdates,
+          click: item => {
+            config = writeConfig({ ...config, checkUpdates: item.checked });
+            updates.schedule();
+          } }
+      ] : []),
       { label: "Quit", click: () => app.quit() }
     ])
   );
@@ -861,6 +916,7 @@ app.on("second-instance", () => {
 
 app.whenReady().then(() => {
   if (!hasAppLock) return;
+  if (app.isPackaged) app.setAppUserModelId("dev.garvrao.lyricsisland");
   config = readConfig();
   if (!compactDisplays.includes(config.compactDisplay)) config.compactDisplay = "adaptive";
   windowView = restingView();
@@ -875,7 +931,7 @@ app.whenReady().then(() => {
       ? Number(savedExpandedSize.height)
       : expandedSize.height
   };
-  app.setLoginItemSettings({ openAtLogin: Boolean(config.startAtLogin) });
+  syncLogin();
 
   createWindow();
   createTray();
@@ -901,6 +957,7 @@ app.on("window-all-closed", (event) => {
 });
 
 app.on("before-quit", () => {
+  updates?.stop();
   syncSpectrum(0);
   cancelSnap();
   if (registeredShortcut) globalShortcut.unregister(registeredShortcut);
@@ -910,8 +967,23 @@ app.on("before-quit", () => {
   savePlacement();
 });
 
-ipcMain.handle("state:get", (event) => {
+function syncLogin() {
+  // The portable launcher extracts Electron into a temporary directory.
+  if (!app.isPackaged) return;
+  app.setLoginItemSettings({
+    openAtLogin: Boolean(config.startAtLogin),
+    path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath
+  });
+}
+
+ipcMain.handle("state:get", async (event) => {
   assertTrustedRenderer(event);
+  // Complete the native rest-view reset before onboarding expands the pill.
+  if (config.welcome) await initialLoad;
+  if (config.welcome) {
+    config = writeConfig({ ...config, welcome: false });
+    return { ...state, welcome: true };
+  }
   return state;
 });
 
@@ -934,7 +1006,7 @@ ipcMain.handle("config:save", (event, nextConfig) => {
       ...clearPlaybackState()
     });
   }
-  app.setLoginItemSettings({ openAtLogin: Boolean(config.startAtLogin) });
+  syncLogin();
   startLoop();
   publishState({ status: "Settings saved" });
   return state;

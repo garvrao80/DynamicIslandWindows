@@ -16,6 +16,8 @@ Keep Spotify in the background. **Lyrics Island** floats above your Windows apps
 
 Windows 10 (1809+) or Windows 11, x64. The installer adds shortcuts. The portable app runs without installation. Both builds are unsigned, so Windows may show a reputation warning.
 
+**Upcoming beta.9 (source builds):** One-click setup for your Windows account, a first-run guide, Liquid Glass for new profiles and [update checks from the tray](docs/guide.md#updates). The downloads above are still beta.8.
+
 1. **Open Lyrics Island.** If you're upgrading, quit the old copy from the system tray first.
 2. **Play a song in Spotify desktop on this PC.** No developer account, terminal, or Node.js needed.
 3. **Double-click the cover** to open the full player. To match the preview, choose **Settings → Liquid glass → Save**.

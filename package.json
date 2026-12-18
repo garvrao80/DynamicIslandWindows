@@ -1,6 +1,6 @@
 {
   "name": "lyrics-island-windows",
-  "version": "0.1.1-beta.8",
+  "version": "0.1.1-beta.9",
   "engines": { "node": ">=24.12.0" },
   "description": "A floating Dynamic-Island-style Spotify lyrics notch for Windows.",
   "main": "src/main/main.js",
@@ -10,7 +10,9 @@
     "test": "node --test",
     "test:desktop": "electron scripts/desktop-check.cjs",
     "pack": "electron-packager . \"Lyrics Island\" --platform=win32 --arch=x64 --icon=assets/lyrics-island.ico --out=release --overwrite --ignore=release --ignore=.git",
-    "dist": "electron-builder --win nsis portable"
+    "dist": "electron-builder --win nsis portable --publish never",
+    "dist:signed": "electron-builder --win nsis portable --publish never --config.forceCodeSigning=true",
+    "winget:manifest": "node scripts/winget.cjs"
   },
   "keywords": [
     "spotify",
@@ -22,10 +24,13 @@
   "author": "Garv Rao",
   "license": "MIT",
   "dependencies": {
+    "electron-updater": "6.8.11",
     "fft.js": "4.0.4",
-    "loopback-capture": "5.0.0"
+    "loopback-capture": "5.0.0",
+    "semver": "7.8.6"
   },
   "overrides": {
+    "semver@>=7 <7.8.6": "$semver",
     "cross-spawn@>=7 <7.1.1": "7.1.2",
     "minimatch@>=7 <11.0.10": "11.0.12",
     "tar@>=7 <8.0.2": "8.1.7"
@@ -33,12 +38,14 @@
   "devDependencies": {
     "@electron/packager": "20.3.0",
     "electron": "45.5.0",
-    "electron-builder": "26.18.1"
+    "electron-builder": "26.18.1",
+    "js-yaml": "4.3.3"
   },
   "build": {
     "appId": "dev.garvrao.lyricsisland",
     "productName": "Lyrics Island",
     "asarUnpack": ["node_modules/loopback-capture/prebuilds/win32-x64/*.node"],
+    "publish": { "provider": "github", "owner": "garvrao80", "repo": "DynamicIslandWindows" },
     "directories": {
       "output": "release"
     },
@@ -56,8 +63,10 @@
     },
     "nsis": {
       "artifactName": "LyricsIsland-Setup-${version}-${arch}.${ext}",
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
     },

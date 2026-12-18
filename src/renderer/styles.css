@@ -656,6 +656,27 @@ button:active {
   transition: none;
 }
 
+#welcome {
+  position: absolute;
+  inset: 0 28px 0 10px;
+  align-content: center;
+  color: var(--ink);
+  font-size: clamp(13px, 2.4vw, 15px);
+  line-height: 1.35;
+}
+#welcome strong { font-size: 1.16em; letter-spacing: -.025em; }
+#welcome p { margin: 8px 0; color: #ffffffc7; text-wrap: pretty; }
+#welcomeDone {
+  border-radius: 24px;
+  border: 1px solid #fff4;
+  padding: 6px 18px;
+  background: linear-gradient(155deg, #fff3, #fff1);
+  color: white;
+  cursor: pointer;
+}
+#welcomeDone:hover { background: #fff3; }
+#welcome:not([hidden]) ~ :is(.lyrics-window, #backToLive) { visibility: hidden; }
+
 #backToLive {
   position: absolute;
   bottom: 4px;

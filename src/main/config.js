@@ -14,7 +14,9 @@ const defaultConfig = {
   position: "top-center",
   toggleShortcut: "",
   snapEdges: false,
-  liquidGlass: false,
+  liquidGlass: true,
+  welcome: false,
+  checkUpdates: true,
   visualizer: true,
   compactDisplay: "adaptive",
   monitorPositions: {},
@@ -29,11 +31,11 @@ function configPath() {
   return path.join(app.getPath("userData"), "config.json");
 }
 
-function readConfig() {
+function readConfig(file = configPath()) {
   try {
-    const raw = fs.readFileSync(configPath(), "utf8");
+    const raw = fs.readFileSync(file, "utf8");
     const saved = JSON.parse(raw);
-    const config = { ...defaultConfig, ...saved };
+    const config = { ...defaultConfig, liquidGlass: false, ...saved };
     if (typeof saved.windowsMedia !== "boolean") {
       config.windowsMedia = !saved.spotifyClientId && !saved.accessToken;
     }
@@ -43,8 +45,10 @@ function readConfig() {
       config.pollIntervalMs = defaultConfig.pollIntervalMs;
     }
     return config;
-  } catch {
-    return { ...defaultConfig };
+  } catch (error) {
+    // A missing file means a fresh profile. Older configs without the flag
+    // should never reopen onboarding or override a saved appearance.
+    return { ...defaultConfig, welcome: error.code === "ENOENT" };
   }
 }
 

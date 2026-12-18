@@ -6,7 +6,7 @@
 
 1. If an older copy is running, choose **Quit** from the Lyrics Island tray menu. Open the installer or the portable executable.
 2. Play a track in Spotify desktop on the same PC. A new profile uses **Spotify on this PC** automatically. To switch an existing profile, double-click the cover and choose **Settings → Spotify on this PC → Save**.
-3. Hover over the island to see the current line. Double-click the cover or title to expand. Open the gear and select **Liquid glass → Save** to match the screenshots.
+3. Hover over the island to see the current line. Double-click the cover or title to expand. For older profiles, choose **Settings → Liquid glass → Save** to match the screenshots.
 
 No Spotify account handy? Right-click the tray icon and select **Demo mode** to try the interface. Turn it off to return to live playback.
 
@@ -33,9 +33,19 @@ The waves and their glow pick up the main color of each cover and fade between c
 
 The visualizer uses [Windows process loopback](https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ne-audioclientactivationparams-audioclient_activation_type) on x64 Windows build 20348 or newer. It stays quiet when audio is unavailable, playback is remote, Windows animations are disabled, or you use Demo or the Web API. Lyrics and controls still work independently.
 
+### Updates
+
+Starting in beta.9, run Setup once to install for the current Windows account. The installer reuses a previous per-user installation path. Quit an older portable or source copy first. Existing settings, imported lyrics and timing corrections stay in the same profile. The welcome guide only appears on a fresh profile.
+
+Right-click the tray icon to see the running version and select **Check for updates**. Packaged builds check GitHub Releases shortly after launch and daily while open. Turn off **Check automatically** in the tray to use manual checks only. No song data or Spotify credentials are sent to GitHub. Beta builds can see newer betas and stable releases; stable builds ignore betas.
+
+- **Unsigned installer:** choose **Download** to open the matching installer in your browser. Quit the old copy and run Setup.
+- **Portable:** choose **Download**, quit the old copy and replace it with the new portable file. Re-enable Start with Windows if you move the file.
+- **Publisher-signed installer:** when a matching signed update and update metadata are available, the app can download it in the background. Choose **Restart and install** when ready. Missing verification or metadata falls back to a browser download.
+
 ### Appearance and shortcuts
 
-**Compact display** defaults to **Adaptive**. Choose **Always show lyrics** to keep Glance visible, or **Controls only** for Mini. The original theme is the default. **Liquid glass** picks up colors from the cover without capturing your desktop. Adjust opacity without dimming the lyrics. The theme respects Windows reduced motion and uses a translucent fallback without WebGL.
+**Compact display** defaults to **Adaptive**. Choose **Always show lyrics** to keep Glance visible, or **Controls only** for Mini. New profiles use Liquid Glass from beta.9 onward; existing profiles keep their theme. **Liquid glass** picks up colors from the cover without capturing your desktop. Adjust opacity without dimming the lyrics. The theme respects Windows reduced motion and uses a translucent fallback without WebGL.
 
 Enable **Start with Windows** or choose a global show/hide shortcut in Settings and save. If another app uses that combination, choose another. You can always show or hide the island from its tray menu.
 
@@ -110,5 +120,12 @@ npm run dist
 Build output is written to `release/`. If electron-builder cannot unpack its signing helper on your machine, enable Windows Developer Mode or use an elevated terminal. `npm run pack` is sufficient for local testing.
 
 The Windows build workflow runs tests and produces installer and portable build artifacts on GitHub Actions. These artifacts are unsigned test builds; they are not automatically published as a GitHub Release.
+
+### Preparing a release
+
+1. For a signed Windows release, configure your signing identity outside the repository (for example, `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD` in a secure build environment). Use `npm run dist:signed` to require signing. Never include private keys or passwords in a commit.
+2. Verify the signature of the app, Setup and portable executable. Check that `win-unpacked/resources/app-update.yml` names your publisher. Attach Setup, the portable executable, Setup's `.blockmap` and the generated channel metadata (`latest.yml` or `beta.yml`) to the same versioned GitHub release. Don't replace previously released assets.
+3. After publishing, run `npm run winget:manifest -- 0.1.1-beta.9` with the actual published version. Validate with `winget validate --manifest release/winget/0.1.1-beta.9`. This uses GitHub's digest of the published installer, not a local rebuild. Review and test on clean Windows before [submitting to WinGet](https://learn.microsoft.com/en-us/windows/package-manager/package/repository).
+4. Microsoft Store distribution is separate. Use a Partner Center account and review the [EXE submission requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements), including signing the bundled binaries. Do not submit the unsigned CI builds.
 
 For tests and a map of the source code, see [Contributing](../CONTRIBUTING.md).

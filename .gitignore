@@ -4,3 +4,6 @@ dist/
 .env
 *.log
 config.local.json
+*.pfx
+*.p12
+*.key

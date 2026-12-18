@@ -428,6 +428,12 @@ function render(state) {
   playbackSampledAt = Date.now();
   const playback = state.playback || {};
   island.classList.toggle("local-idle", Boolean(idleLocal(state)));
+  if (state.welcome || !welcomePanel.hidden) {
+    document.getElementById("welcomeSource").textContent = playback.track && !playback.empty
+      ? "Spotify connected. Click a synced line to jump to that part of the song."
+      : "Play a song in Spotify on this PC. No extra sign-in needed.";
+    document.getElementById("welcomeDone").textContent = playback.track && !playback.empty ? "Show lyrics" : "Got it";
+  }
   if (previous?.uri !== playback.uri || (state.lyrics?.synced?.length && lyric.dataset.loading === "true")) {
     fadeIn(lyric);
     fadeIn(lyricsWindow);
@@ -464,8 +470,15 @@ function render(state) {
   renderLyrics(state, jumped);
 }
 
+const welcomePanel = document.getElementById("welcome");
+document.getElementById("welcomeDone").addEventListener("click", () => {
+  welcomePanel.hidden = true;
+  positionLyrics();
+});
+
 function setExpanded(value) {
   if (!value) {
+    welcomePanel.hidden = true;
     if (island.classList.contains("settings-open")) dismissSettings();
     leaveManualScroll();
   }
@@ -585,6 +598,7 @@ function updateWebFields() {
 playbackSource.addEventListener("change", updateWebFields);
 reducedMotion.addEventListener("change", updateWebFields);
 settingsToggle.addEventListener("click", () => {
+  welcomePanel.hidden = true;
   if (island.classList.contains("settings-open")) return dismissSettings();
   island.classList.add("settings-open");
   settings.scrollTop = 0;
@@ -672,7 +686,13 @@ connect.addEventListener("click", async () => {
 });
 
 window.lyricsIsland.onState(render);
-window.lyricsIsland.getState().then(render);
+window.lyricsIsland.getState().then(state => {
+  render(state);
+  if (state.welcome) {
+    welcomePanel.hidden = false;
+    setExpanded(true);
+  }
+});
 new ResizeObserver(positionLyrics).observe(lyricsWindow);
 lyricsWindow.addEventListener("wheel", handleLyricsWheel, { passive: false });
 lyricsList.addEventListener("click", seekToLyric);
