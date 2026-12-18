@@ -75,6 +75,34 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     const mini = win.getBounds();
     assert.ok(Math.abs(mini.width-604)<=1);
     assert.equal(await js('island.offsetWidth'),196);
+    // A metadata refresh must not restart the light, replace the icon or
+    // clear the cover. A late decode from a skipped song must be ignored.
+    assert.ok(await js(`(async () => {
+      const original = currentState, url = displayedArtwork;
+      const other = {...original, playback: {...original.playback, uri:"B",
+        track:"Second", artworkUrl:"", isPlaying:false}};
+      const width = island.offsetWidth;
+      render(other);
+      const icon = play.firstElementChild;
+      const sweep = playbackAnimations.get(trackLight);
+      render(other);
+      const stable = icon === play.firstElementChild && play.dataset.icon === "play" &&
+        island.classList.contains("paused") && displayedArtwork === url &&
+        expandedArt.style.backgroundImage === art.style.backgroundImage &&
+        sweep === playbackAnimations.get(trackLight) && (!!sweep !== reducedMotion.matches);
+      const makeCover = color => "data:image/svg+xml;base64," + btoa(
+        atob(url.split(",")[1]).replace("blue",color));
+      const stale = updateArtwork(makeCover("red"));
+      const newest = makeCover("green");
+      await Promise.all([stale, updateArtwork(newest)]);
+      const swapped = displayedArtwork === newest &&
+        art.style.backgroundImage.includes(newest) && expandedArt.style.backgroundImage.includes(newest) &&
+        island.querySelectorAll(".outgoing-cover").length === (reducedMotion.matches ? 0 : 2);
+      render(original);
+      return stable && swapped && !island.classList.contains("paused") &&
+        island.offsetWidth === width && expandedPlay.dataset.icon === "pause";
+    })()`), "playback effects stay stable across duplicate samples and superseded covers");
+    await until('displayedArtwork === currentState.playback.artworkUrl && !island.querySelector(".outgoing-cover") && playbackAnimations.size === 0');
     const checkSpectrum = async (id, rightOnly = false) => {
       // No real capture in this test: the fixture has no Spotify process ID.
       const before = await visible();
@@ -83,6 +111,7 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
       signal.fill(180, rightOnly ? bands : 0, id === "stereoSpectrum" ? 2*bands + fineBands : 2*bands);
       win.webContents.send("audio:spectrum", signal);
       await until('island.classList.contains("sounding")');
+      await until('Number(document.getElementById("soundLight").style.getPropertyValue("--energy")) > 0');
       await until(`(() => {
         const canvas = document.getElementById("${id}");
         const ctx = canvas.getContext("2d");
@@ -95,6 +124,7 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
       })()`);
       assert.deepEqual(await visible(), before);
       await until('!island.classList.contains("sounding")');
+      assert.equal(await js('document.getElementById("soundLight").style.getPropertyValue("--energy")'), "");
     };
     const audioEnabled = await js('currentState.config.canVisualize && !reducedMotion.matches');
     if (audioEnabled) await checkSpectrum("miniSpectrum");
@@ -267,14 +297,30 @@ app.once("browser-window-created", (_, win) => win.webContents.once("did-finish-
     assert.ok(await js('!window.lastDock'));
     assert.equal(BrowserWindow.getAllWindows().length, 1);
     const file = path.join(profile,"fixture.lrc");
-    fs.writeFileSync(file,"[00:00]First\n[00:12]Second");
+    fs.writeFileSync(file,"[00:00]First\n[00:12]Second\n[00:13.50]Third\n[00:22]Fourth\n[00:30]Fifth\n[00:36]Sixth\n[00:42]Seventh");
     choose = () => ({canceled:false,filePaths:[file]});
     await js('importLrc.click()'); await until('currentState.lyrics.source === "Local LRC"');
     finishOnline(); await wait(80);
     assert.equal(await js('lyricsList.children[1].textContent'),"Second");
-    // Existing lyric seek includes the player's 250 ms lead guard.
+    // Seek while the list is in manual mode. A single click must settle,
+    // then follow the next timestamp without another seek or wheel event.
+    const beforeSeek = transport.length;
+    await js('lyricsWindow.dispatchEvent(new WheelEvent("wheel",{deltaY:52,cancelable:true}))');
+    assert.equal(await js('backToLive.hidden'),false);
     await js('lyricsList.children[1].click()'); await until('currentState.playback.progressMs === 12250');
     assert.equal(progress,12250);
+    const following = index => `backToLive.hidden && manualLyricsTransform === null &&
+      currentState.activeLyricIndex === ${index} && lyricsList.children[${index}].classList.contains("active") &&
+      lyric.textContent === lyricsList.children[${index}].textContent`;
+    await until(following(1));
+    const settled = await js("lyricsList.style.transform");
+    await wait(400);
+    assert.equal(await js("lyricsList.style.transform"), settled);
+    assert.deepEqual(transport.slice(beforeSeek), ["seek"]);
+    progress = 13750;
+    await until(following(2));
+    assert.notEqual(await js("lyricsList.style.transform"), settled);
+    assert.deepEqual(transport.slice(beforeSeek), ["seek"]);
     await js('timingButtons[1].click()'); await until('currentState.config.songOffsetMs === 250');
     await js('lyricsWindow.dispatchEvent(new WheelEvent("wheel",{deltaY:80,cancelable:true}))');
     assert.equal(await js('backToLive.hidden'),false);

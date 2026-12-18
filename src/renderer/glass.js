@@ -13,7 +13,8 @@ const glassLens = (() => {
     precision highp float;
     uniform vec2 size, resolution, light;
     uniform float radius, floating;
-    uniform sampler2D cover;
+    uniform sampler2D cover, prior;
+    uniform float blend;
     out vec4 color;
 
     void main() {
@@ -29,7 +30,8 @@ const glassLens = (() => {
       float rim = 1. - smoothstep(.25, 1.65, depth);
       vec2 bend = normal * bevel * bevel * min(21., size.y*.17) * floating;
       vec2 sampleAt = uv + bend / size;
-      vec3 ink = texture(cover, sampleAt * vec2(1.52,.91) + vec2(.01,.04)).rgb;
+      vec2 artUV = sampleAt * vec2(1.52,.91) + vec2(.01,.04);
+      vec3 ink = mix(texture(prior, artUV).rgb, texture(cover, artUV).rgb, blend);
       float falloff = 1. - smoothstep(.04, .84, sampleAt.x);
       float luminance = dot(ink, vec3(.2126,.7152,.0722));
       vec3 tint = max(vec3(0.), mix(vec3(luminance), ink, 1.45));
@@ -64,10 +66,16 @@ const glassLens = (() => {
     const location = name => gl.getUniformLocation(program, name);
     const size = location("size"), resolution = location("resolution");
     const radius = location("radius"), light = location("light"), floating = location("floating");
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    // Swap two tiny color maps instead of uploading artwork on every frame.
+    const blend = location("blend"), current = location("cover"), prior = location("prior");
+    let slot = 0, ready = false, start = 0;
+    for (const unit of [gl.TEXTURE0, gl.TEXTURE1]) {
+      gl.activeTexture(unit);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
     const swatch = document.createElement("canvas");
     swatch.width = swatch.height = 7;
     const ctx = swatch.getContext("2d");
@@ -75,13 +83,21 @@ const glassLens = (() => {
       upload(image) {
         ctx.fillStyle = "#191920";
         ctx.fillRect(0, 0, 7, 7);
-        if (image?.src.startsWith("data:image/")) {
+        if (image && (image.src.startsWith("data:image/") || image.crossOrigin === "anonymous")) {
           ctx.imageSmoothingQuality = "high";
           ctx.drawImage(image, 0, 0, 7, 7);
         }
+        slot = 1 - slot;
+        gl.activeTexture(gl.TEXTURE0 + slot);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, swatch);
+        gl.uniform1i(current, slot);
+        gl.uniform1i(prior, ready ? 1 - slot : slot);
+        start = ready && !motion.matches && !document.hidden ? performance.now() : 0;
+        ready = true;
       },
-      draw(x, y) {
+      draw(x, y, now) {
+        const t = start && !motion.matches ? Math.min(1, Math.max(0, (now-start)/360)) : 1;
+        gl.uniform1f(blend, t*t*(3-2*t));
         const w = shell.offsetWidth, h = shell.offsetHeight;
         // Allocate once per transition, not once per frame. The shader still
         // computes the bevel and highlights from the visible glass size.
@@ -100,19 +116,21 @@ const glassLens = (() => {
         // The docked outline has reverse corners. Its own SVG owns the rim.
         gl.uniform1f(floating, shell.classList.contains("shaped") ? 0 : 1);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (t === 1) start = 0;
+        return t < 1;
       }
     };
   }
 
   let renderer, cover, enabled = false, frame = 0;
   let x = .2, y = 0, targetX = x, targetY = y;
-  function paint() {
+  function paint(now) {
     frame = 0;
     if (!enabled || !renderer) return;
     x += (targetX-x)*.24;
     y += (targetY-y)*.24;
-    renderer.draw(x, y);
-    if (Math.hypot(targetX-x, targetY-y) > .002) schedule();
+    const blending = renderer.draw(x, y, now);
+    if (blending || Math.hypot(targetX-x, targetY-y) > .002) schedule();
   }
   function schedule() {
     if (enabled && renderer && !frame) frame = requestAnimationFrame(paint);

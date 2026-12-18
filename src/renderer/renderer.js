@@ -40,8 +40,31 @@ const settingsMessage = document.getElementById("settingsMessage");
 const compactDisplay = document.getElementById("compactDisplay");
 let currentState = null;
 let requestedArtwork;
+let displayedArtwork = "";
+let artworkExpiry;
 let artworkVersion = 0;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const trackLight = document.getElementById("trackLight");
+const playbackAnimations = new Map();
+
+// Own only playback effects. Never cancel the shell's hover or view morph.
+function accent(node, frames, duration) {
+  playbackAnimations.get(node)?.cancel();
+  if (reducedMotion.matches || document.hidden || island.classList.contains("settings-open")) return;
+  const animation = node.animate(frames, { duration, easing: "cubic-bezier(.2,.7,.25,1)" });
+  playbackAnimations.set(node, animation);
+  animation.onfinish = animation.oncancel = () => {
+    if (playbackAnimations.get(node) === animation) playbackAnimations.delete(node);
+  };
+  return animation;
+}
+
+function settlePlayback() {
+  for (const animation of playbackAnimations.values()) animation.cancel();
+  playbackAnimations.clear();
+}
+reducedMotion.addEventListener("change", settlePlayback);
+document.addEventListener("visibilitychange", () => { if (document.hidden) settlePlayback(); });
 const dockGlow = document.getElementById("dockGlow");
 window.lyricsIsland.onDocked(({ horizontal, vertical }) => {
   if (reducedMotion.matches) return;
@@ -80,7 +103,9 @@ const icons = {
 };
 
 function setIcon(button, name) {
-  if (button) button.innerHTML = icons[name] || "";
+  if (!button || button.dataset.icon === name) return;
+  button.dataset.icon = name;
+  button.innerHTML = icons[name] || "";
 }
 
 function playbackAction() {
@@ -91,15 +116,57 @@ function fadeIn(node) {
   if (!reducedMotion.matches) node.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 150 });
 }
 
-async function updateArtwork(url) {
-  if (requestedArtwork === url) return;
+function reveal(node, duration = 180) {
+  accent(node, [{ opacity: .55 }, { opacity: 1 }], duration);
+}
+
+function showCover(url, image) {
+  clearTimeout(artworkExpiry);
+  if (displayedArtwork === url) return;
+  const cover = url ? `url("${url}")` : "";
+  for (const node of [art, expandedArt]) {
+    const old = node.querySelector(".outgoing-cover");
+    if (old) playbackAnimations.get(old)?.cancel();
+    old?.remove();
+    if (displayedArtwork) {
+      // Fade the previous pixels, not the element that carries the live
+      // spectrum and the compact-to-expanded transform.
+      const layer = document.createElement("span");
+      layer.className = "outgoing-cover";
+      layer.style.backgroundImage = node.style.backgroundImage;
+      node.prepend(layer);
+      const fade = accent(layer, [{ opacity: 1 }, { opacity: 0 }], 320);
+      if (fade) fade.finished.then(() => layer.remove(), () => layer.remove());
+      else layer.remove();
+    } else {
+      reveal(node, 240);
+    }
+    node.style.backgroundImage = cover;
+  }
+  displayedArtwork = url;
+  island.style.setProperty("--artwork-url", cover || "none");
+  glassLens.setCover(image);
+  spectrum.setCover(image);
+}
+
+async function updateArtwork(url = "", changed = false) {
+  if (!changed && requestedArtwork === url) return;
   requestedArtwork = url;
   const version = ++artworkVersion;
-  art.style.backgroundImage = expandedArt.style.backgroundImage = "";
-  island.style.setProperty("--artwork-url", "none");
-  glassLens.setCover(null);
-  spectrum.setCover(null);
-  if (!url) return;
+  // Windows often publishes the new title before the thumbnail. Keep a
+  // single deadline per song, even if a failed download is retried.
+  if (changed && displayedArtwork) {
+    clearTimeout(artworkExpiry);
+    artworkExpiry = setTimeout(() => showCover("", null), 650);
+  }
+  if (url === displayedArtwork) {
+    clearTimeout(artworkExpiry);
+    return;
+  }
+  if (!url) {
+    if (!currentState?.playback?.track) showCover("", null);
+    return;
+  }
   let image = new Image();
   // Ask the fallback artwork host for readable pixels. If it doesn't allow
   // canvas access, keep the ordinary image and use the neutral wave palette.
@@ -120,13 +187,7 @@ async function updateArtwork(url) {
     return;
   }
   if (version !== artworkVersion) return;
-  const cover = `url("${url}")`;
-  art.style.backgroundImage = expandedArt.style.backgroundImage = cover;
-  island.style.setProperty("--artwork-url", cover);
-  glassLens.setCover(image);
-  spectrum.setCover(image);
-  fadeIn(art);
-  fadeIn(expandedArt);
+  showCover(url, image);
 }
 
 function formatTime(ms = 0) {
@@ -212,8 +273,16 @@ function seekFromPointer(event) {
 }
 
 function updatePlayIcons(isPlaying) {
-  setIcon(play, isPlaying ? "pause" : "play");
-  setIcon(expandedPlay, isPlaying ? "pause" : "play");
+  const name = isPlaying ? "pause" : "play";
+  island.classList.toggle("paused", !isPlaying && Boolean(currentState?.playback?.track));
+  if (play.dataset.icon === name) return;
+  for (const button of [play, expandedPlay]) {
+    setIcon(button, name);
+    button.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
+    accent(button.firstElementChild, [
+      { opacity: .55, scale: ".78" }, { opacity: 1, scale: "1.06", offset: .62 }, { scale: "1" }
+    ], 225);
+  }
 }
 
 function sendPlayback(action) {
@@ -230,8 +299,11 @@ function sendPlayback(action) {
 function handlePlaybackClick(event, action) {
   event.preventDefault();
   event.stopPropagation();
-  if ((action === "previous" || action === "next") && !reducedMotion.matches) {
-    event.currentTarget.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 180 });
+  if (action === "previous" || action === "next") {
+    const step = action === "next" ? 3 : -3;
+    accent(event.currentTarget.firstElementChild, [
+      { translate: "0" }, { translate: step + "px", offset: .28 }, { translate: "0" }
+    ], 250);
     if (currentState?.playback?.track) {
       for (const node of [lyric, lyricsWindow]) node.animate([{ opacity: 1 }, { opacity: 0.3 }, { opacity: 1 }], { duration: 200 });
     }
@@ -434,6 +506,17 @@ function render(state) {
       : "Play a song in Spotify on this PC. No extra sign-in needed.";
     document.getElementById("welcomeDone").textContent = playback.track && !playback.empty ? "Show lyrics" : "Got it";
   }
+  const changed = previous?.uri !== playback.uri;
+  if (changed && playback.track) {
+    accent(trackLight, [
+      { opacity: 0, translate: "-32% 0" },
+      { opacity: .22, translate: "-15% 0", offset: .3 },
+      { opacity: 0, translate: "55% 0" }
+    ], 760);
+    reveal(track);
+    reveal(expandedTrack);
+    reveal(expandedArtist);
+  }
   if (previous?.uri !== playback.uri || (state.lyrics?.synced?.length && lyric.dataset.loading === "true")) {
     fadeIn(lyric);
     fadeIn(lyricsWindow);
@@ -452,10 +535,10 @@ function render(state) {
   const title = playback.track || "Lyrics Island";
   const artist = playback.artist || "Windows floating lyrics";
 
-  track.textContent = title;
+  if (track.textContent !== title) track.textContent = title;
   renderCompactLyric(state);
-  expandedTrack.textContent = title;
-  expandedArtist.textContent = artist;
+  if (expandedTrack.textContent !== title) expandedTrack.textContent = title;
+  if (expandedArtist.textContent !== artist) expandedArtist.textContent = artist;
   const lyricsSource = state.lyrics?.source === "rate-limited"
     ? "LRCLIB rate limited; will retry"
     : state.lyrics?.plain && !state.lyrics?.synced?.length
@@ -464,7 +547,7 @@ function render(state) {
   statusNode.textContent = `${state.status || "Ready"} - ${lyricsSource}`;
   updatePlayIcons(playback.isPlaying);
 
-  void updateArtwork(playback.artworkUrl);
+  void updateArtwork(playback.artworkUrl || "", changed);
 
   renderProgress(playback);
   renderLyrics(state, jumped);
@@ -705,5 +788,3 @@ setIcon(document.getElementById("expandedNext"), "next");
 setIcon(document.getElementById("collapse"), "close");
 setIcon(settingsToggle, "settings");
 setIcon(resizeHandle, "resize");
-setIcon(play, "pause");
-setIcon(expandedPlay, "pause");

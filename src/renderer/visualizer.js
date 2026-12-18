@@ -35,6 +35,7 @@ function waveTint(pixels) {
 function createSpectrumView(shell, bridge) {
   const mini = document.getElementById("miniSpectrum");
   const wide = document.getElementById("stereoSpectrum");
+  const light = document.getElementById("soundLight");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const compactLevels = 24, fineBands = 24;
   const levels = new Float32Array(compactLevels + 2 * fineBands);
@@ -60,6 +61,7 @@ function createSpectrumView(shell, bridge) {
         next = waveTint(ctx.getImageData(0, 0, 16, 16).data);
       } catch { /* Artwork that cannot be sampled still displays normally. */ }
     }
+    shell.style.setProperty("--cover-tint", "rgb(" + next.map(Math.round).join(" ") + ")");
     from = tint;
     to = next;
     changedAt = performance.now();
@@ -174,6 +176,7 @@ function createSpectrumView(shell, bridge) {
     cancelAnimationFrame(frame);
     frame = lastPaint = lastSample = 0;
     levels.fill(0);
+    light.style.removeProperty("--energy");
     shell.classList.remove("sounding");
   }
 
@@ -192,6 +195,11 @@ function createSpectrumView(shell, bridge) {
     if (peak < .012 && (!fresh || !target.some(Boolean))) return stop();
     updateTint(now);
     shell.classList.add("sounding");
+    // Reuse the smoothed low bands from both channels. No second audio
+    // capture or animation loop, and silence never generates a pulse.
+    const right = compactLevels / 2;
+    const bass = Math.max(levels[0], levels[1], levels[right], levels[right+1]);
+    light.style.setProperty("--energy", (bass * .18).toFixed(2));
     if (shell.classList.contains("expanded-mode")) largeSurface(drawSilk, dt);
     else smallSurface(drawMini, dt);
     frame = requestAnimationFrame(paint);

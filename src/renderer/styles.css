@@ -124,6 +124,32 @@ input {
   z-index: 2;
 }
 
+/* Playback light stays behind the content and inside the native silhouette. */
+#soundLight, #trackLight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background-color: var(--cover-tint, #d8dee8);
+}
+#soundLight {
+  mask-image: radial-gradient(ellipse 53% 90% at 21% 38%, black, transparent);
+}
+#trackLight {
+  mask-image: radial-gradient(ellipse 45% 78% at 46% 15%, black, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #trackLight { transition: background-color 360ms ease; }
+  #soundLight { transition: background-color 360ms ease, opacity 140ms ease-out; }
+  .island.sounding:not(.settings-open) #soundLight { opacity: var(--energy, 0); }
+  .art, .expanded-art { transition: scale 320ms cubic-bezier(.2,.8,.2,1), filter 260ms ease; }
+  .island.paused :is(.art, .expanded-art) {
+    scale: .955;
+    filter: saturate(.76) brightness(.9);
+  }
+}
+.settings-open #trackLight { visibility: hidden; }
+
 #dockGlow {
   position: absolute;
   inset: 0;
@@ -192,6 +218,7 @@ input {
 
 .art,
 .expanded-art {
+  position: relative;
   background:
     linear-gradient(135deg, #4ee3b1, #f6c35f 48%, #e85d75),
     #202226;
@@ -522,7 +549,13 @@ button:active {
   inset: 0;
   border-radius: inherit;
 }
-.art { position: relative; }
+.outgoing-cover {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: center / cover no-repeat;
+}
 #stereoSpectrum { grid-area: 1 / 1; }
 .island.sounding:not(.settings-open) :is(#miniSpectrum, #stereoSpectrum) { opacity: 1; }
 .island.morphing #stereoSpectrum { opacity: 0; transition-duration: 80ms; }

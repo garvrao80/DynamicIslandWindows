@@ -66,6 +66,8 @@ The waves and their glow fade into the colors of each new cover. Black-and-white
 
 ## Run from source
 
+**New on `main`:** Album covers crossfade between songs, the glass picks up the new cover’s colors, and a soft glow follows the bass when Silk Wave is active. Pause playback and the artwork gently recedes. These effects respect Windows reduced motion and aren’t in the beta.8 downloads.
+
 On Windows with Git and [Node.js 24.12+](https://nodejs.org/), open PowerShell:
 
 ```powershell
