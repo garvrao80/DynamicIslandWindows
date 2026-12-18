@@ -275,7 +275,13 @@ function compose(p){
   fade(cue,1-smooth(.78,.9,s));
 }
 function read(event){
-  target=clamp(-journey.getBoundingClientRect().top/travel);
+  const bounds=journey.getBoundingClientRect();
+  target=clamp(-bounds.top/travel);
+  // Bring the fade into view gradually, even when scrolling mid-sweep.
+  const gap=Math.max(0,bounds.bottom-innerHeight);
+  const nearFeatures=gap<h/3;
+  scene.classList.toggle("at-features",nearFeatures);
+  if(nearFeatures)scene.style.setProperty("--feature-gap",gap+"px");
   if(event?.type==="scroll")browse();
   request();
 }

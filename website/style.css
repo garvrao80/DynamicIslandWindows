@@ -400,6 +400,18 @@ input[type=range]{height:4cqw;background-size:100% 1cqw}
   .screen.release .lyrics{animation:surface .77s .045s cubic-bezier(.17,.76,.21,1) both}
 }
 .glass-sweep{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+/* Soften the glow before refraction, then feather the refracted edge
+   below the sound and source controls into the features background. */
+.screen.at-features,.screen.at-features .glass-sweep{
+  mask-size:100% calc(100% + var(--feature-gap));
+}
+.screen.at-features .glass-sweep{
+  mask-image:linear-gradient(#000 77%,#000e 81%,#0006 88%,#0001 93%,transparent 96%);
+}
+.screen.at-features{
+  --edge:clamp(18px,3.4svh,38px);
+  mask-image:linear-gradient(#000 calc(100% - var(--edge)),#000c calc(100% - var(--edge)*.7),#0002 calc(100% - var(--edge)*.25),transparent);
+}
 @keyframes recede{
   from{opacity:1;transform:none}
   to{opacity:0;transform:perspective(650px) translate3d(0,-6px,-70px) rotateX(9deg)}
