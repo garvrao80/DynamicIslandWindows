@@ -280,7 +280,7 @@ input[type=range]{height:4cqw;background-size:100% 1cqw}
 .records .eq i{background:var(--accent)}
 .records .deck{background:linear-gradient(128deg,color-mix(in srgb,var(--tone) 24%,#12121c),#0b0c17d9 65%);box-shadow:inset 0 1px 2px #fff4,0 16px 50px #03021082,0 0 48px color-mix(in srgb,var(--tone) 22%,transparent)}
 .records .now strong,.records #song{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.records .now strong:after,.records #song:after{content:"E";font-size:.6em;vertical-align:middle;display:inline-block;margin-left:.55em;padding:.1em .27em;letter-spacing:0;background:#ffffff8c;color:#12131c;border-radius:3px}
+.records:not(.original) .now strong:after,.records:not(.original) #song:after{content:"E";font-size:.6em;vertical-align:middle;display:inline-block;margin-left:.55em;padding:.1em .27em;letter-spacing:0;background:#ffffff8c;color:#12131c;border-radius:3px}
 .records .thumb,.records .album{overflow:visible;box-shadow:none}
 .records .thumb canvas,.records .album canvas,.records #volume{display:none}
 .records .island{background:radial-gradient(ellipse at 25% 41%,color-mix(in srgb,var(--tone) 32%,transparent),transparent 64%),linear-gradient(135deg,#171626bb,#090910de)}
@@ -375,3 +375,9 @@ input[type=range]{height:4cqw;background-size:100% 1cqw}
   from{opacity:0;transform:perspective(650px) translate3d(0,18px,-95px) rotateX(-19deg)}
   to{opacity:1;transform:none}
 }
+.original.records #volume{display:inline-flex}
+.original.records .island:not([data-mode="Full"]) #volume{display:none}
+.original .sleeve{aspect-ratio:1}
+.original .album,.original .thumb{border-radius:17%}
+.original .source{font-size:.85rem}
+@media(max-width:550px){.original .source{max-width:6em;text-align:right}}

@@ -8,6 +8,8 @@
 
 Keep Spotify in the background. **Lyrics Island** floats above your Windows apps so you can follow a song, skip a track, or jump to a favorite line without switching windows.
 
+**[Visit the website and try the interactive demo](https://garvrao80.github.io/DynamicIslandWindows/)** · Original audio and sample lyrics, no Spotify account needed.
+
 ## Download for Windows
 
 **[Download installer](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.8/LyricsIsland-Setup-0.1.1-beta.8-x64.exe)** · [Run portable](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.8/LyricsIsland-Portable-0.1.1-beta.8-x64.exe) · [What's new in beta.8](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.8)
@@ -77,15 +79,16 @@ For local builds and packaging, see [Build for Windows](docs/guide.md#build-for-
 
 ## Landing page
 
-The [Lyrics Island website](website/) is a static site. It includes direct Windows downloads, a scrollable 3D lyric wheel, a Liquid Glass transition, and an interactive player. It's separate from the Electron app.
+The [live website](https://garvrao80.github.io/DynamicIslandWindows/) includes direct Windows downloads, a scrollable 3D lyric wheel, a Liquid Glass transition, and an interactive player. It uses original instrumentals generated in the browser and local artwork. The [Pages workflow](.github/workflows/pages.yml) deploys only the demo build from `main`.
 
 To preview it from the repository root with Python installed, run:
 
 ```powershell
-py -m http.server 8239 --bind 127.0.0.1 --directory website
+node scripts/build-pages.cjs
+py -m http.server 8239 --bind 127.0.0.1 --directory dist/pages
 ```
 
-Open [localhost:8239](http://127.0.0.1:8239/). Select **Demo** for the original instrumental and sample lyrics. The collection uses external audio, artwork and timed lyrics; these aren't included in the project's MIT license. Before publishing a collection, use media cleared for web playback, synchronization and mixing. See [Spotify's developer policy](https://developer.spotify.com/policy).
+Open [localhost:8239](http://127.0.0.1:8239/) and select **Play demo**. The separate [collection prototype](website/) uses external audio, artwork and timed lyrics; these aren't included in the project's MIT license or deployed to GitHub Pages. See [Spotify's developer policy](https://developer.spotify.com/policy).
 
 The site uses [Three.js](website/three/LICENSE), [Inter](website/LICENSE) and the [Distortion Waves renderer](website/sweep/glass-wave-renderer.js) from [Liquid Glass Sweep](https://liquidglass.onemorethink.dev/docs/sweep).
 
