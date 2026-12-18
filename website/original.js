@@ -18,15 +18,9 @@ const tracks = [
   ]}
 ];
 
-function score(beat,tone){
-  const chord = [[0,4,7,11],[7,11,14,16],[5,9,12,16],[9,12,16,19]][Math.floor(beat/8)%4];
-  if(beat%4===0) tone(chord[0]-12,.6,3);
-  tone(chord[[0,2,1,3,2,1,3,1][beat%8]],.36,2.6);
-}
-if(typeof module!=="undefined")module.exports={score,tracks};
-
 function playBeat(audio,master,root,beat){
-  score(beat,(key,level,duration)=>{
+  const chord = [[0,4,7,11],[7,11,14,16],[5,9,12,16],[9,12,16,19]][Math.floor(beat/8)%4];
+  function tone(key,level,duration) {
     const o = audio.createOscillator(), g = audio.createGain(), t=audio.currentTime;
     o.frequency.value=root*2**(key/12);
     g.gain.setValueAtTime(0,t);
@@ -34,5 +28,7 @@ function playBeat(audio,master,root,beat){
     g.gain.exponentialRampToValueAtTime(.0001,t+duration);
     o.connect(g).connect(master);
     o.start();o.stop(t+duration);
-  });
+  }
+  if(beat%4===0) tone(chord[0]-12,.6,3);
+  tone(chord[[0,2,1,3,2,1,3,1][beat%8]],.36,2.6);
 }

@@ -86,7 +86,6 @@ function createCaptions(pane, audio, seek) {
   async function select(track){
     const ticket=++revision;
     if(!track){ rows=[]; active=-1; pane.replaceChildren(); return }
-    if(track.sampleLines){paint(track.sampleLines);return}
     const ready=cache.get(track.lrc)?.lines;
     if(ready){paint(ready);return}
     paint([{text:"Loading lyrics…"}]);
@@ -98,6 +97,6 @@ function createCaptions(pane, audio, seek) {
     }
   }
   // A failed warm-up must not interrupt the current song; select retries it.
-  function preload(track){if(!track.sampleLines)read(track).catch(()=>{})}
+  function preload(track){read(track).catch(()=>{})}
   return {select,sync,preload};
 }
