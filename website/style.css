@@ -124,7 +124,9 @@ input:hover::-webkit-slider-thumb,input:focus::-webkit-slider-thumb{opacity:1}
 .island:not([data-mode=Full]) :is(.lyrics,.timeline,.close,.art>canvas,#volume),.island[data-mode=Mini] .info{display:none}
 .island:not([data-mode=Full]) .track{display:flex;width:100%;justify-content:space-between;padding:0 2.4cqw;gap:2cqw}
 .island:not([data-mode=Full]) .art{width:10cqw;flex:none}
-.island:not([data-mode=Full]) .album{width:10cqw;border-radius:2.8cqw}
+/* Keep the art slot fixed and clip the cover and wave to one rounded edge. */
+.island:not([data-mode=Full]) .album{width:90%;border-radius:31%;overflow:hidden}
+.island:not([data-mode=Full]) .album img{border-radius:inherit}
 .island[data-mode=Glance] .info{text-align:left;margin-right:auto;min-width:0}
 .info span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
@@ -262,7 +264,7 @@ input[type=range]{height:4cqw;background-size:100% 1cqw}
 .island:not([data-mode=Full]){width:100%;height:21cqw}
 .island[data-mode=Mini]{width:60%}
 .island:not([data-mode=Full]) .track{padding:0 4cqw}
-.island:not([data-mode=Full]) .art,.island:not([data-mode=Full]) .album{width:14cqw}
+.island:not([data-mode=Full]) .art{width:14cqw}
 .island[data-mode=Glance] .info strong{font-size:4cqw}
 .modes button{padding:10px 19px}
 }
