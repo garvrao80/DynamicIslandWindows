@@ -75,6 +75,20 @@ Already have a clone? Quit Lyrics Island from the tray, pull the latest changes,
 
 For local builds and packaging, see [Build for Windows](docs/guide.md#build-for-windows).
 
+## Landing page
+
+The [Lyrics Island website](website/) is a static site. It includes direct Windows downloads, a scrollable 3D lyric wheel, a Liquid Glass transition, and an interactive player. It's separate from the Electron app.
+
+To preview it from the repository root with Python installed, run:
+
+```powershell
+py -m http.server 8239 --bind 127.0.0.1 --directory website
+```
+
+Open [localhost:8239](http://127.0.0.1:8239/). Select **Demo** for the original instrumental and sample lyrics. The collection uses external audio, artwork and timed lyrics; these aren't included in the project's MIT license. Before publishing a collection, use media cleared for web playback, synchronization and mixing. See [Spotify's developer policy](https://developer.spotify.com/policy).
+
+The site uses [Three.js](website/three/LICENSE), [Inter](website/LICENSE) and the [Distortion Waves renderer](website/sweep/glass-wave-renderer.js) from [Liquid Glass Sweep](https://liquidglass.onemorethink.dev/docs/sweep).
+
 ## Help improve Lyrics Island
 
 You can help without writing code. [Test the installer or portable build](https://github.com/garvrao80/DynamicIslandWindows/issues/4) on a clean Windows account, or [report a problem](https://github.com/garvrao80/DynamicIslandWindows/issues/new/choose) with your Windows version, display scaling, and steps to reproduce it.

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyrics Island — Floating Spotify lyrics for Windows</title>
+<meta name="description" content="Follow synced Spotify lyrics and control playback from a floating player on your Windows desktop. Free, open source, and available as an installer or portable app.">
+<meta name="theme-color" content="#040507">
+<meta property="og:title" content="Lyrics Island for Windows">
+<meta property="og:description" content="A floating Spotify player with synced lyrics and a live visualizer.">
+<meta property="og:image" content="https://raw.githubusercontent.com/garvrao80/DynamicIslandWindows/v0.1.1-beta.8/docs/images/silk-wave.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="mark.svg">
+<link rel="preload" as="font" type="font/woff2" href="inter-latin-wght-normal.woff2" crossorigin>
+<link rel="preconnect" href="https://image-cdn-ak.spotifycdn.com">
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://p.scdn.co">
+<script defer src="collection.js"></script>
+<script defer src="captions.js"></script>
+<script defer src="mix.js"></script>
+<script defer src="demo.js"></script>
+<script defer src="flight.js"></script>
+<script type="module" src="island-sweep.js"></script>
+<noscript><style>.journey{height:auto!important}.deck,.tools,.showcase{display:none!important}</style></noscript>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="git" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.8-.25.8-.56l-.02-2.18c-3.24.71-3.92-1.37-3.92-1.37-.53-1.35-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.73 1.27 3.39.97.1-.75.4-1.27.74-1.56-2.59-.29-5.31-1.29-5.31-5.74 0-1.27.45-2.31 1.2-3.12-.12-.29-.52-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11.2 11.2 0 0 1 5.83 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.79.12 3.08.75.81 1.19 1.85 1.19 3.12 0 4.46-2.72 5.44-5.32 5.73.42.36.8 1.07.8 2.16l-.02 3.19c0 .31.22.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+<symbol id="win" viewBox="0 0 22 22"><path fill="currentColor" d="M1 1h9.3v9.3H1zm10.7 0H21v9.3h-9.3zM1 11.7h9.3V21H1zm10.7 0H21V21h-9.3z"/></symbol>
+<symbol id="box" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></g></symbol>
+<symbol id="skip" viewBox="0 0 24 24"><path d="M5 5.8Q5 4 6.7 5L16 11.2Q17 12 16 12.8L6.7 19Q5 20 5 18.2Z M17 5H19.5V19H17Z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="m6 5 13 7-13 7z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="currentColor"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2z"/><path d="M15 8q4 4 0 8m3-11q7 7 0 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="quiet" viewBox="0 0 24 24"><path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2z"/><path d="m16 10 5 5m0-5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+</svg>
+<main>
+<section class="journey" id="top">
+<div id="verse" class="waypoint"></div><div id="experience" class="waypoint"></div>
+<div class="screen">
+<div class="atmosphere"><canvas class="ocean" aria-hidden="true"></canvas></div>
+<div class="gallery" role="group" aria-label="Pick a song by its cover"></div>
+<header>
+<a href="#top" class="brand"><img src="mark.svg" alt="">Lyrics Island</a>
+<nav aria-label="Main"><a href="#experience" id="show-demo">Demo</a><a href="#features">Features</a><a href="#faq">FAQ</a></nav>
+<a href="https://github.com/garvrao80/DynamicIslandWindows" aria-label="GitHub repository" class="github"><svg><use href="#git"/></svg><span>GitHub</span></a>
+</header>
+<div class="title-block">
+<h1>Lyrics Island</h1>
+<p>Synced Spotify lyrics in a floating player<br>for your Windows desktop.</p>
+<div class="downloads">
+<a class="cta" href="https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.8/LyricsIsland-Setup-0.1.1-beta.8-x64.exe" download><svg><use href="#win"/></svg>Download for Windows</a>
+<a class="portable" href="https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.8/LyricsIsland-Portable-0.1.1-beta.8-x64.exe" download><svg><use href="#box"/></svg>Portable .exe</a>
+</div>
+<p class="meta">Free &amp; open source <b>·</b> Windows 10 &amp; 11 (x64)</p>
+</div>
+<div class="lyric-space" aria-hidden="true"></div>
+<div class="deck" role="group" aria-label="Floating player">
+<a href="#experience" class="thumb" aria-label="Open expanded player"><img src="night.webp" alt=""><canvas width="150" height="52"></canvas></a>
+<a class="now" href="#experience" aria-live="polite" aria-atomic="true"><strong>Watch This</strong><span>Lil Uzi Vert</span></a>
+<div class="transport">
+<button data-act="prev" aria-label="Previous track"><svg class="back"><use href="#skip"/></svg></button>
+<button data-act="toggle" aria-label="Play preview"><svg><use href="#play"/></svg></button>
+<button data-act="next" aria-label="Next track"><svg><use href="#skip"/></svg></button>
+</div></div>
+<div class="finale" inert>
+<h2>Try Lyrics Island</h2>
+<div class="showcase" role="region" aria-label="Interactive player demo">
+<div class="stage">
+<div class="island" data-mode="Full">
+<button class="close" aria-label="Collapse to Mini" title="Collapse to Mini">×</button>
+<div class="track">
+<div class="art">
+<canvas width="160" height="100" aria-hidden="true"></canvas>
+<button class="album" aria-label="Switch player size" title="Switch player size"><img src="night.webp" alt=""><canvas width="180" height="60" aria-hidden="true"></canvas></button>
+<canvas width="160" height="100" aria-hidden="true"></canvas>
+</div>
+<div class="info"><strong id="song">Moonrise</strong><span id="by">Arden Vale</span></div>
+<div class="controls">
+<button id="prev" aria-label="Previous demo track"><svg><use href="#skip"/></svg></button>
+<button id="toggle" aria-label="Pause demo"><svg><use href="#pause"/></svg></button>
+<button id="next" aria-label="Next demo track"><svg><use href="#skip"/></svg></button>
+<button id="volume" aria-label="Unmute instrumental demo" title="Unmute instrumental demo"><svg><use href="#quiet"/></svg></button>
+</div>
+<div class="timeline"><time>1:04</time><input type="range" aria-label="Demo position" min="0" max="192" value="64"><time>3:12</time></div>
+</div>
+<div class="lyrics" aria-label="Select a line to seek"><div class="roll"></div><div class="captions" aria-label="Synced lyrics" hidden></div></div>
+</div>
+</div>
+<div class="modes" role="group" aria-label="Preview mode">
+<button aria-pressed="false">Mini</button><button aria-pressed="false">Glance</button><button aria-pressed="true">Full</button>
+</div>
+<p class="hint">Interactive demo <b>·</b> <span>Click a lyric to jump to it</span></p>
+</div>
+
+</div>
+<div class="tools">
+<button id="audio"><i class="eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></i><span>Sound off</span></button>
+
+<a class="scrollcue" href="#verse"><i></i><span>Scroll to explore</span></a>
+<a hidden class="source" target="_blank" rel="noopener noreferrer"><img src="https://open.spotifycdn.com/cdn/images/favicon.0f31d2ea.ico" width="24" height="24" alt="">Spotify</a>
+
+</div>
+</div>
+</section>
+<section id="features" class="section">
+<div class="sectionhead"><h2>In tune with your desktop.</h2><p>Keep your work in view and your music close.</p></div>
+<div class="pair">
+<article>
+<div class="illustration mini"><div class="sample"><img src="cover.webp" alt="" width="52" height="52"><div><strong>Golden Hour</strong><small>Into the blue again</small></div><svg class="back"><use href="#skip"/></svg><svg><use href="#pause"/></svg><svg><use href="#skip"/></svg></div></div>
+<h3>Just enough player.</h3>
+<p>Drag the pill to an edge to dock it. Hover for the current lyric, then double-click to follow the whole song. Your size and position stay put.</p>
+</article>
+<article id="silk">
+<div class="illustration silk"><canvas width="300" height="180"></canvas><img alt="" src="cover.webp"><canvas width="300" height="180"></canvas></div>
+<h3>Silk Wave.</h3>
+<p>Bass, mids and treble move three strands of light around your cover art. Their colors change with the album. The audio stays on your PC.</p>
+</article>
+</div>
+</section>
+<section id="faq" class="section">
+<h2>Common questions</h2>
+<details><summary>Which download should I choose?</summary><p>Choose the installer for desktop and Start menu shortcuts. Choose the portable .exe to run without installing. Both are free, include the same features, and work on x64 Windows 10 (1809+) and Windows 11. Quit any older copy from the system tray before upgrading.</p></details>
+<details><summary>How do I connect Spotify?</summary><p>Open Lyrics Island and play a song in Spotify desktop on the same PC. Choose “Spotify on this PC” in Settings. No developer account or terminal needed. For playback on other devices, see the <a href="https://github.com/garvrao80/DynamicIslandWindows/blob/main/docs/guide.md#spotify-connect">Spotify Connect guide</a>.</p></details>
+<details><summary>How do I get the look in the demo?</summary><p>Double-click the cover, open Settings, enable Liquid glass and Live visualizer, then save. Silk Wave needs local Spotify desktop playback, x64 Windows build 20348 or newer, and Windows animations turned on. Select a cover to hear a short preview and scroll for synced lyrics from <a href="https://lrclib.net">LRCLIB</a>, or choose Demo for sample lyrics and an original instrumental. The Spotify link opens the full track.</p></details>
+<details><summary>What if a song has no lyrics?</summary><p>Lyrics Island looks for synced lyrics on LRCLIB. Coverage differs from Spotify. If a song is missing, you can import a timed .lrc file in Settings or adjust the timing for an individual song.</p></details>
+<details><summary>Why might Windows show a warning?</summary><p>The beta builds are unsigned, so Windows may show an unknown publisher or reputation warning. Both download buttons use the files from the <a href="https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.8">official beta.8 release</a>, where you can compare file hashes.</p></details>
+<details id="privacy"><summary>Where do the song previews come from?</summary><p>The cover art and audio previews load from Spotify, and timed lyrics load from LRCLIB. Both receive standard request information such as your IP address. We don’t collect Spotify logins. Some tracks contain explicit lyrics. Previews may vary by location. See <a href="https://www.spotify.com/legal/privacy-policy/">Spotify’s privacy policy</a>.</p></details>
+</section>
+</main>
+
+<footer><a class="brand" href="#top"><img src="mark.svg" alt="">Lyrics Island</a><a href="https://github.com/garvrao80/DynamicIslandWindows/blob/main/docs/guide.md">User guide</a><a href="https://github.com/garvrao80/DynamicIslandWindows/issues/new/choose">Report an issue</a><a href="#top">Downloads</a></footer>
+</body>
+</html>
