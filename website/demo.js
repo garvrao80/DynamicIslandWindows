@@ -244,14 +244,33 @@ function checkQueue(){
   if(preview.currentTime>=collection[selected].mixOut-next.mixIn &&
      incoming.readyState>=3&&!incoming.error&&!incoming.seeking)beginMix();
 }
-function beginMix(){
-  const index=(selected+1)%collection.length,next=collection[index];
+function skip(direction){
+  if(selected<0)return change(direction);
+  // Both sets of buttons share this lock. Ignore repeats rather than queuing
+  // them, but let a fresh click recover from a stalled network request.
+  if(handoff){
+    if(performance.now()-handoff.started<5000)return;
+    cancelHandoff();
+  }
+  finishFade();
+  mixer.enable();
+  blocked=false;
+  const index=(selected+direction+collection.length)%collection.length;
+  captions.preload(collection[index]);
+  previewUI("playing");
+  beginMix(index,true);
+}
+function beginMix(index=(selected+1)%collection.length,manual=false){
+  const next=collection[index];
   const to=spare(),from=preview;
   if(queued!==next||to.error)to.src=next.preview;
   queued=null;
   const left=Math.max(0,from.duration-from.currentTime);
-  const pivot=Math.min(next.mixIn,left*.72);
-  const mix=handoff={from,to,index,pivot,tail:Math.max(.08,left-pivot),wave:false};
+  // A skip starts the one-second sweep immediately. Its fade must not last
+  // for the entire unused portion of the outgoing preview.
+  const pivot=manual?1:Math.min(next.mixIn,left*.72);
+  const tail=manual?1.1:Math.max(.08,left-pivot);
+  const mix=handoff={from,to,index,pivot,tail,manual,started:performance.now(),wave:false};
   mixer.set(to,0,1,1,true);
   to.play().catch(()=>{
     // The ended fallback can promote the new player before play() settles.
@@ -260,7 +279,8 @@ function beginMix(){
       previewUI("failed");
     }else if(handoff===mix){
       cancelHandoff();
-      blocked=true;
+      blocked=!manual;
+      if(manual&&from.paused)previewUI("paused");
     }
   });
   function run(){
@@ -275,7 +295,7 @@ function updateMix(){
   const mix=handoff;
   const {from,to,index,pivot,tail}=mix;
   const t=to.currentTime;
-  const ended=from.ended||from.currentTime>=from.duration;
+  const ended=!mix.manual&&(from.ended||from.currentTime>=from.duration);
   // If playback stalled before the handoff, leave the old deck audible.
   if(!ended&&(to.paused||to.readyState<3)){
     if(preview===from)mixer.set(from);
@@ -487,8 +507,8 @@ $("#audio").onclick=()=>{
   if(selected===-1)$("#volume").click();
   else $("#toggle").click();
 };
-$("#prev").onclick=()=>selected<0?change(-1):pick(selected-1);
-$("#next").onclick=()=>selected<0?change(1):pick(selected+1);
+$("#prev").onclick=()=>skip(-1);
+$("#next").onclick=()=>skip(1);
 $("#toggle").onclick=()=>{
   if(selected>=0){ if(preview.paused&&!handoff)playPreview();else stopPreview() }
   else {running=!running;playback()}

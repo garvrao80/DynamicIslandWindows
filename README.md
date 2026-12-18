@@ -79,7 +79,7 @@ For local builds and packaging, see [Build for Windows](docs/guide.md#build-for-
 
 ## Landing page
 
-The [live website](https://garvrao80.github.io/DynamicIslandWindows/) includes direct Windows downloads, a scrollable 3D lyric wheel, Liquid Glass transitions and a ten-cover player. The [Pages workflow](.github/workflows/pages.yml) publishes the [full collection](website/) from `main` without replacing the player. Select **Demo** for an original instrumental and sample lyrics.
+The [live website](https://garvrao80.github.io/DynamicIslandWindows/) includes direct Windows downloads, a scrollable 3D lyric wheel, Liquid Glass transitions and a ten-cover player. **Previous** and **Next** use the same shockwave as automatic track changes. Repeated clicks during the transition are ignored. The [Pages workflow](.github/workflows/pages.yml) publishes the [full collection](website/) from `main` without replacing the player. Select **Demo** for an original instrumental and sample lyrics.
 
 To preview it from the repository root with Python installed, run:
 
