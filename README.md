@@ -87,7 +87,7 @@ Switch between [Mini, Glance and Full](https://garvrao80.github.io/DynamicIsland
 
 Hover over the [player and Silk Wave previews](https://garvrao80.github.io/DynamicIslandWindows/#features) to see the glass reflections follow your pointer. The previews stay still on touchscreens and with reduced motion enabled.
 
-To preview it from the repository root with Python installed, run:
+The Pages build versions the stylesheet and player scripts so browsers pick up changes when you reopen the site. To preview it from the repository root with Python installed, run:
 
 ```powershell
 node scripts/build-pages.cjs

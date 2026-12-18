@@ -1,6 +1,7 @@
 // Ship the same entry point and player as the website/ preview.
 const fs=require("node:fs");
 const path=require("node:path");
+const {createHash}=require("node:crypto");
 const source=path.resolve(__dirname,"../website");
 const target=path.resolve(__dirname,"../dist/pages");
 const scripts=["original.js","collection.js","captions.js","mix.js","demo.js","flight.js","island-sweep.js"];
@@ -25,8 +26,16 @@ for(const name of ["public-demo.js","records.webp",...legacyAudio]){
 for(const file of files){
   const dest=path.join(target,file);
   fs.mkdirSync(path.dirname(dest),{recursive:true});
-  fs.copyFileSync(path.join(source,file),dest);
+  if(file!=="index.html")fs.copyFileSync(path.join(source,file),dest);
 }
+// A new page URL alone doesn't invalidate cached styles or player scripts.
+let entry=html;
+for(const file of ["style.css",...scripts]){
+  const content=fs.readFileSync(path.join(target,file),"utf8").replaceAll("\r\n","\n");
+  const version=createHash("sha256").update(content).digest("hex").slice(0,12);
+  entry=entry.replace(`"${file}"`,`"${file}?v=${version}"`);
+}
+fs.writeFileSync(path.join(target,"index.html"),entry);
 const allowed=new Set(files);
 for(const file of fs.readdirSync(target,{recursive:true})){
   if(fs.statSync(path.join(target,file)).isFile()&&!allowed.has(file.split(path.sep).join("/"))){
