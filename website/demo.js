@@ -57,7 +57,8 @@ function mode(name) {
   player.dataset.mode = name;
   $(".hint span").textContent = name==="Full"?"Click a lyric to jump to it":"Tap the cover to expand";
   if(selected>=0){
-    $(".hint span").textContent=name==="Full"?"LRCLIB · Click a line to seek":"Tap the cover to expand";
+    const provider=collection[selected].sampleLines?"Demo":"LRCLIB";
+    $(".hint span").textContent=name==="Full"?provider+" · Click a line to seek":"Tap the cover to expand";
   }else $("#by").textContent = name==="Glance" ? roll.children[active].textContent : tracks[track].artist;
   document.querySelectorAll(".modes button").forEach(b=>b.setAttribute("aria-pressed",b.textContent===name));
 }
@@ -348,7 +349,7 @@ function playPreview(){
   blocked=false;
   const ticket=++requestId;
   const t=collection[selected];
-  if(preview.src!==t.preview||preview.error)preview.src=t.preview;
+  if(preview.src!==new URL(t.preview,document.baseURI).href||preview.error)preview.src=t.preview;
   if(preview.ended)preview.currentTime=0;
   previewUI("playing");
   preview.play().catch(()=>{

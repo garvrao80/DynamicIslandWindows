@@ -5,6 +5,7 @@ on:
     paths:
       - 'website/**'
       - 'scripts/build-pages.cjs'
+      - 'scripts/render-demo.cjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 

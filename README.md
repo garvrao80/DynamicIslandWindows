@@ -8,7 +8,7 @@
 
 Keep Spotify in the background. **Lyrics Island** floats above your Windows apps so you can follow a song, skip a track, or jump to a favorite line without switching windows.
 
-**[Visit the website and try the interactive demo](https://garvrao80.github.io/DynamicIslandWindows/)** · Original audio and sample lyrics, no Spotify account needed.
+**[Visit the website and try the interactive demo](https://garvrao80.github.io/DynamicIslandWindows/)** · Pick a cover, play a preview and scroll through synced lyrics.
 
 ## Download for Windows
 
@@ -79,7 +79,7 @@ For local builds and packaging, see [Build for Windows](docs/guide.md#build-for-
 
 ## Landing page
 
-The [live website](https://garvrao80.github.io/DynamicIslandWindows/) includes direct Windows downloads, a scrollable 3D lyric wheel, a Liquid Glass transition, and an interactive player. It uses original instrumentals generated in the browser and local artwork. The [Pages workflow](.github/workflows/pages.yml) deploys only the demo build from `main`.
+The [live website](https://garvrao80.github.io/DynamicIslandWindows/) includes direct Windows downloads, a scrollable 3D lyric wheel, Liquid Glass transitions, and a ten-cover player. The [Pages workflow](.github/workflows/pages.yml) publishes the same player as the [prototype](website/) with original instrumentals and timed sample lyrics. No Spotify account is required.
 
 To preview it from the repository root with Python installed, run:
 
@@ -88,7 +88,7 @@ node scripts/build-pages.cjs
 py -m http.server 8239 --bind 127.0.0.1 --directory dist/pages
 ```
 
-Open [localhost:8239](http://127.0.0.1:8239/) and select **Play demo**. The separate [collection prototype](website/) uses external audio, artwork and timed lyrics; these aren't included in the project's MIT license or deployed to GitHub Pages. See [Spotify's developer policy](https://developer.spotify.com/policy).
+Open [localhost:8239](http://127.0.0.1:8239/) and choose a cover. The artwork loads from Spotify. The Pages build does not play Spotify recordings or fetch lyrics from LRCLIB. External assets aren't included in the project's MIT license. See [Spotify's developer policy](https://developer.spotify.com/policy).
 
 The site uses [Three.js](website/three/LICENSE), [Inter](website/LICENSE) and the [Distortion Waves renderer](website/sweep/glass-wave-renderer.js) from [Liquid Glass Sweep](https://liquidglass.onemorethink.dev/docs/sweep).
 
