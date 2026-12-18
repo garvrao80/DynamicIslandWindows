@@ -5,6 +5,24 @@ const finale=one(".finale"), words=one(".lyric-space"), cue=one(".scrollcue");
 const covers=Array.from(document.querySelectorAll(".sleeve"));
 const still=matchMedia("(prefers-reduced-motion: reduce), (max-height:560px)");
 const clamp=x=>Math.max(0,Math.min(1,x));
+// The feature tiles are below the 3D stage, so only draw on pointer input.
+const glassHover=matchMedia("(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)");
+for(const tile of document.querySelectorAll("#features .illustration")){
+  let pending=0;
+  tile.addEventListener("pointermove",event=>{
+    if(!glassHover.matches||event.pointerType==="touch")return;
+    cancelAnimationFrame(pending);
+    pending=requestAnimationFrame(()=>{
+      const box=tile.getBoundingClientRect();
+      const x=clamp((event.clientX-box.left)/box.width);
+      const y=clamp((event.clientY-box.top)/box.height);
+      tile.style.setProperty("--glint",x*100+"% "+y*100+"%");
+      tile.style.setProperty("--rx",(0.5-y)*4+"deg");
+      tile.style.setProperty("--ry",(x-0.5)*5+"deg");
+    });
+  });
+  tile.addEventListener("pointerleave",()=>cancelAnimationFrame(pending));
+}
 const smooth=(a,b,t)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u)};
 // Gather briefly before the sweep. Audio owns the handoff and can
 // cancel it independently of animation frames.
