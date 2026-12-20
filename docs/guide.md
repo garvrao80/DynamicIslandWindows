@@ -5,7 +5,7 @@
 ## First play
 
 1. If an older copy is running, choose **Quit** from the Lyrics Island tray menu. Open the installer or the portable executable.
-2. Play a track in Spotify desktop on the same PC. A new profile uses **Spotify on this PC** automatically. To switch an existing profile, double-click the cover and choose **Settings → Spotify on this PC → Save**.
+2. Follow the welcome guide and play a track in Spotify desktop on the same PC. A new profile uses **Spotify on this PC** automatically. To switch an existing profile, double-click the cover and choose **Settings → Spotify on this PC → Save**.
 3. Hover over the island to see the current line. Double-click the cover or title to expand. For older profiles, choose **Settings → Liquid glass → Save** to match the screenshots.
 
 No Spotify account handy? Right-click the tray icon and select **Demo mode** to try the interface. Turn it off to return to live playback.
@@ -35,9 +35,11 @@ The visualizer uses [Windows process loopback](https://learn.microsoft.com/en-us
 
 ### Updates
 
-Starting in beta.9, run Setup once to install for the current Windows account. The installer reuses a previous per-user installation path. Quit an older portable or source copy first. Existing settings, imported lyrics and timing corrections stay in the same profile. The welcome guide only appears on a fresh profile.
+Run Setup once to install for the current Windows account. The installer reuses a previous per-user installation path. Quit an older portable or source copy first. Existing settings, imported lyrics and timing corrections stay in the same profile. The welcome guide only appears on a fresh profile.
 
-Right-click the tray icon to see the running version and select **Check for updates**. Packaged builds check GitHub Releases shortly after launch and daily while open. Turn off **Check automatically** in the tray to use manual checks only. No song data or Spotify credentials are sent to GitHub. Beta builds can see newer betas and stable releases; stable builds ignore betas.
+Upgrading from beta.8 or earlier? [Download beta.9](https://lyricsisland.github.io/) manually, then quit the running copy and run Setup or replace the portable file.
+
+In beta.9 or newer, right-click the tray icon to see the running version and select **Check for updates**. Packaged builds check GitHub Releases shortly after launch and daily while open. Turn off **Check automatically** in the tray to use manual checks only. No song data or Spotify credentials are sent to GitHub. Beta builds can see newer betas and stable releases; stable builds ignore betas.
 
 - **Unsigned installer:** choose **Download** to open the matching installer in your browser. Quit the old copy and run Setup.
 - **Portable:** choose **Download**, quit the old copy and replace it with the new portable file. Re-enable Start with Windows if you move the file.

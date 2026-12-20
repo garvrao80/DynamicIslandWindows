@@ -1,22 +1,21 @@
-## Silk Wave · Live audio visualizer
+## One-click setup and update checks
 
-Play a song in Spotify desktop and watch three lines move independently with the bass, mids, and treble. The waves and their glow pick up the colors of each album cover.
+[Get Lyrics Island for Windows](https://lyricsisland.github.io/) · [Report a problem](https://github.com/garvrao80/DynamicIslandWindows/issues/new/choose)
 
-![Silk Wave in the full player](https://raw.githubusercontent.com/garvrao80/DynamicIslandWindows/v0.1.1-beta.8/docs/images/silk-wave.png)
+- **[Download Setup](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.9/LyricsIsland-Setup-0.1.1-beta.9-x64.exe)** to install for your Windows account with desktop and Start menu shortcuts.
+- **[Download portable](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.9/LyricsIsland-Portable-0.1.1-beta.9-x64.exe)** to run without installing.
 
-## Windows x64 downloads
+**Upgrading from beta.8 or earlier?** Quit Lyrics Island from the system tray first. Run the new installer or replace your portable file. Your settings, imported lyrics and song timing corrections stay in your profile.
 
-- [Installer](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.8/LyricsIsland-Setup-0.1.1-beta.8-x64.exe) — installs Lyrics Island and adds shortcuts.
-- [Portable](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.8/LyricsIsland-Portable-0.1.1-beta.8-x64.exe) — runs without installation.
+### What’s new
 
-Quit any older copy from the system tray first. Open the download and play a song in Spotify desktop on the same PC. Local playback needs no developer account, Node.js, or terminal.
+- A first-run guide walks you through playback, hovering and expanding. Play Spotify desktop on the same PC, no developer account required.
+- Liquid Glass is on by default for new profiles. Existing profiles keep their theme.
+- Album covers and glass colors fade between tracks. Silk Wave adds a subtle bass glow on supported systems. Lyric scrolling and click-to-seek still work as before.
+- Right-click the tray icon to see your version or **Check for updates**. Automatic checks run after launch and daily while open. Turn off **Check automatically** for manual checks only.
 
-This is an unsigned beta for Windows 10 (1809 or newer) and Windows 11. Windows may display a reputation warning. Synced lyrics depend on LRCLIB coverage.
+![Silk Wave in the full player](https://raw.githubusercontent.com/garvrao80/DynamicIslandWindows/v0.1.1-beta.9/docs/images/silk-wave.png)
 
-## Try Silk Wave
+For Windows 10 (1809+) and Windows 11, x64. This beta is unsigned, so Windows may show a reputation warning. Update prompts open a browser download; the app does not silently install updates. Only the two .exe files are for users. The blockmap and YAML file are update metadata.
 
-- **Mini and Glance:** the waves follow the lower edge of the cover. Double-click to see the left and right stereo channels on either side of the artwork.
-- **Settings:** choose **Spotify on this PC**. **Live visualizer** is on by default in both themes. It needs x64 Windows build 20348 or newer and Windows animations enabled. Remote playback, Demo and Web API mode don't drive the waves.
-- **Privacy:** audio analysis runs locally on Spotify desktop only. Lyrics Island never uses your microphone, records audio to disk or sends audio over the network.
-
-[What’s changed since beta.7](https://github.com/garvrao80/DynamicIslandWindows/compare/v0.1.1-beta.7...v0.1.1-beta.8) · [Report an issue](https://github.com/garvrao80/DynamicIslandWindows/issues/new/choose)
+[User guide](https://github.com/garvrao80/DynamicIslandWindows/blob/main/docs/guide.md) · [Changes since beta.8](https://github.com/garvrao80/DynamicIslandWindows/compare/v0.1.1-beta.8...v0.1.1-beta.9)

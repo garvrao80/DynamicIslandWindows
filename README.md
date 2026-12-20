@@ -1,7 +1,7 @@
 <h1 align="center"><img src="docs/images/banner.png" width="100%" alt="Lyrics Island — floating Spotify lyrics for Windows"></h1>
 
 <p align="center">
-  <a href="https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.8"><img alt="Release 0.1.1-beta.8" src="https://img.shields.io/badge/release-0.1.1--beta.8-7952b3"></a>
+  <a href="https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.9"><img alt="Release 0.1.1-beta.9" src="https://img.shields.io/badge/release-0.1.1--beta.9-7952b3"></a>
   <a href="https://github.com/garvrao80/DynamicIslandWindows/actions/workflows/windows-build.yml"><img alt="Windows build" src="https://github.com/garvrao80/DynamicIslandWindows/actions/workflows/windows-build.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-237a62"></a>
 </p>
@@ -12,15 +12,15 @@ Keep Spotify in the background. **Lyrics Island** floats above your Windows apps
 
 ## Download for Windows
 
-**[Download installer](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.8/LyricsIsland-Setup-0.1.1-beta.8-x64.exe)** · [Run portable](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.8/LyricsIsland-Portable-0.1.1-beta.8-x64.exe) · [What's new in beta.8](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.8)
+**[Download installer](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.9/LyricsIsland-Setup-0.1.1-beta.9-x64.exe)** · [Run portable](https://github.com/garvrao80/DynamicIslandWindows/releases/download/v0.1.1-beta.9/LyricsIsland-Portable-0.1.1-beta.9-x64.exe) · [What's new in beta.9](https://github.com/garvrao80/DynamicIslandWindows/releases/tag/v0.1.1-beta.9)
 
 Windows 10 (1809+) or Windows 11, x64. The installer adds shortcuts. The portable app runs without installation. Both builds are unsigned, so Windows may show a reputation warning.
 
-**Upcoming beta.9 (source builds):** One-click setup for your Windows account, a first-run guide, Liquid Glass for new profiles and [update checks from the tray](docs/guide.md#updates). The downloads above are still beta.8.
+**New in beta.9:** One-click setup, a first-run guide, Liquid Glass by default for new profiles and [update checks from the tray](docs/guide.md#updates). Album covers and glass colors crossfade between songs, with a gentle bass glow when Silk Wave is active.
 
-1. **Open Lyrics Island.** If you're upgrading, quit the old copy from the system tray first.
+1. **Run Setup or open the portable app.** If you're upgrading, quit the old copy from the system tray first. Your settings and imported lyrics stay in place.
 2. **Play a song in Spotify desktop on this PC.** No developer account, terminal, or Node.js needed.
-3. **Double-click the cover** to open the full player. To match the preview, choose **Settings → Liquid glass → Save**.
+3. **Double-click the cover** to open the full player. Upgrading from an older theme? Choose **Settings → Liquid glass → Save**.
 
 Playing on another device? See [Spotify Connect setup](docs/guide.md#spotify-connect). Just looking around? Try **Demo mode** from the tray.
 
@@ -62,11 +62,9 @@ Three fine lines move independently with the bass, mids, and treble. In Mini and
 
 The waves and their glow fade into the colors of each new cover. Black-and-white or missing artwork gets a soft silver wave. Audio analysis stays on your PC and uses only Spotify desktop, never your microphone or other apps.
 
-**Included in both [beta.8 downloads](#download-for-windows).** Silk Wave is on by default in **Spotify on this PC** mode on x64 Windows build 20348 or newer. Play music in Spotify desktop with Windows animations enabled. See [visualizer settings and requirements](docs/guide.md#live-visualizer).
+**Included in both [beta.9 downloads](#download-for-windows).** Silk Wave is on by default in **Spotify on this PC** mode on x64 Windows build 20348 or newer. Play music in Spotify desktop with Windows animations enabled. See [visualizer settings and requirements](docs/guide.md#live-visualizer).
 
 ## Run from source
-
-**New on `main`:** Album covers crossfade between songs, the glass picks up the new cover’s colors, and a soft glow follows the bass when Silk Wave is active. Pause playback and the artwork gently recedes. These effects respect Windows reduced motion and aren’t in the beta.8 downloads.
 
 On Windows with Git and [Node.js 24.12+](https://nodejs.org/), open PowerShell:
 
