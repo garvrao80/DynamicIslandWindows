@@ -1,10 +1,9 @@
-name: Landing page
+name: Redirect previous landing page
 on:
   push:
     branches: [main]
     paths:
-      - 'website/**'
-      - 'scripts/build-pages.cjs'
+      - '.github/pages-redirect/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -26,12 +25,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: node scripts/build-pages.cjs
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: dist/pages
+          path: .github/pages-redirect
       - id: deployment
         uses: actions/deploy-pages@v4

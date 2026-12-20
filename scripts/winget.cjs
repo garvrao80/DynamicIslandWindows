@@ -26,7 +26,7 @@ PackageVersion: "${version}"
 PackageLocale: en-US
 Publisher: Garv Rao
 PackageName: Lyrics Island
-PackageUrl: https://garvrao80.github.io/DynamicIslandWindows/
+PackageUrl: https://lyricsisland.github.io/
 License: MIT
 LicenseUrl: https://github.com/${project}/blob/v${version}/LICENSE
 ShortDescription: Floating Spotify player and synced lyrics for Windows.

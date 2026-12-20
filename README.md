@@ -8,7 +8,7 @@
 
 Keep Spotify in the background. **Lyrics Island** floats above your Windows apps so you can follow a song, skip a track, or jump to a favorite line without switching windows.
 
-**[Visit the website and try the interactive demo](https://garvrao80.github.io/DynamicIslandWindows/)** · Pick a cover, play a preview and scroll through synced lyrics.
+**[Visit the website and try the interactive demo](https://lyricsisland.github.io/)** · Pick a cover, play a preview and scroll through synced lyrics.
 
 ## Download for Windows
 
@@ -83,11 +83,11 @@ For local builds and packaging, see [Build for Windows](docs/guide.md#build-for-
 
 ## Landing page
 
-The [live website](https://garvrao80.github.io/DynamicIslandWindows/) includes direct Windows downloads, a scrollable 3D lyric wheel, Liquid Glass transitions and a ten-cover player. **Previous** and **Next** use the same shockwave as automatic track changes. Repeated clicks during the transition are ignored. The [Pages workflow](.github/workflows/pages.yml) publishes the [full collection](website/) from `main` without replacing the player. Select **Demo** for an original instrumental and sample lyrics.
+The [live website](https://lyricsisland.github.io/) includes direct Windows downloads, a scrollable 3D lyric wheel, Liquid Glass transitions and a ten-cover player. **Previous** and **Next** use the same shockwave as automatic track changes. Repeated clicks during the transition are ignored. The [organization’s Pages workflow](https://github.com/LyricsIsland/lyricsisland.github.io/actions/workflows/pages.yml) checks for changes to [the website](website/) on `main` hourly. Maintainers can run it manually for an immediate update. Select **Demo** for an original instrumental and sample lyrics.
 
-Switch between [Mini, Glance and Full](https://garvrao80.github.io/DynamicIslandWindows/#experience) to preview the player. In Mini and Glance, the waveform stays inside the rounded album cover. As you scroll down, the song-change shockwave fades into the features section.
+Switch between [Mini, Glance and Full](https://lyricsisland.github.io/#experience) to preview the player. In Mini and Glance, the waveform stays inside the rounded album cover. As you scroll down, the song-change shockwave fades into the features section.
 
-Hover over the [player and Silk Wave previews](https://garvrao80.github.io/DynamicIslandWindows/#features) to see the glass reflections follow your pointer. The previews stay still on touchscreens and with reduced motion enabled.
+Hover over the [player and Silk Wave previews](https://lyricsisland.github.io/#features) to see the glass reflections follow your pointer. The previews stay still on touchscreens and with reduced motion enabled.
 
 The Pages build versions the stylesheet and player scripts so browsers pick up changes when you reopen the site. To preview it from the repository root with Python installed, run:
 
